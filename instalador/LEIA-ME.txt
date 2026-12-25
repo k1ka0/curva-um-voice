@@ -1,4 +1,4 @@
-CURVA UM VOICE 1.7.0 — instalador
+CURVA UM VOICE 1.8.0 — instalador
 ==================================
 
 O que é: engenheiro de corrida local, por voz, para o iRacing. Lê a telemetria pela SDK oficial

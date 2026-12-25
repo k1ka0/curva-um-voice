@@ -83,7 +83,7 @@ texto/fala -> IntentParser (perguntas) --casou--> EngineerSpeech -> resposta
 ### iRacingAssist.Telemetry (net10.0-windows)
 - `IRacingSdkSource` — abre a memória compartilhada, lê o cabeçalho, **descobre o layout** (`irsdk_header` clássico com `varBuf` em 44, ou estendido com `curBufTickCount` + `curBuf` em 48), lê os `varHeader` por nome (nunca por offset fixo), recarrega o YAML `SessionInfo` quando `sessionInfoUpdate` muda, copia a linha do buffer atual e monta o snapshot. Reconexão: nova tentativa a cada 2 s quando a memória não existe.
 - `SessionYaml` — POCOs com `YamlDotNet` e `IgnoreUnmatchedProperties`; campos ausentes não quebram.
-- `SimulatedTelemetrySource` — corrida de 12 voltas em Interlagos, 93 s/volta, 2,4 L/volta, 28 L iniciais; relógio injetável para testes determinísticos. **Sempre** `Mode = Demo`.
+- `SimulatedTelemetrySource` — corrida longa em Interlagos (40 voltas, 93 s/volta, 2,4 L/volta, 30 L iniciais, tanque 46 L), chuva nas voltas 15–28 (pista 4/6/3, volta mais lenta) e paradas de box simuladas (26 s, abastece o pedido — sem pedido enche o tanque — troca pneus e zera o serviço); relógio injetável para testes determinísticos. **Sempre** `Mode = Demo`.
 - `TelemetryPoller` — thread `BelowNormal`, intervalo 100 ms, publica o snapshot; exceção vira evento `Failed` e o app continua.
 
 ### iRacingAssist.Voice (net10.0-windows, System.Speech 10.0.0)

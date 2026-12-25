@@ -23,6 +23,8 @@ public sealed class RaceAlertManager
     private bool _warningsInit;
     private int? _previousWetness;
     private bool? _wasRaining;
+    private double? _dryLapSec;
+    private double? _wetLapSec;
     private int? _lastAutonomyStep;
     private bool _shortfallAnnounced;
     private int? _lastPosition;
@@ -41,7 +43,7 @@ public sealed class RaceAlertManager
 
         EvaluateFlags(t, alerts, now);
         EvaluateEngine(t, alerts, now);
-        EvaluateWeather(t, alerts, now);
+        EvaluateWeather(state, alerts, now);
         EvaluateFuel(state, alerts, now);
         EvaluatePosition(t, alerts, now);
         EvaluateLastLap(t, alerts);
@@ -135,21 +137,27 @@ public sealed class RaceAlertManager
         _warningsInit = true;
     }
 
-    private void EvaluateWeather(TelemetrySnapshot t, List<RaceAlert> alerts, DateTimeOffset now)
+    private void EvaluateWeather(RaceEngineerState state, List<RaceAlert> alerts, DateTimeOffset now)
     {
+        var t = state.Telemetry;
+        var lapSec = t.LapLastSec is > 10 and < 900 ? t.LapLastSec : (double?)null;
+
         if (t.TrackWetness is { } wetness)
         {
+            if (wetness < 3 && lapSec is { } dry) _dryLapSec = dry;
+            if (wetness >= 3 && lapSec is { } wet) _wetLapSec = wet;
+
             if (_previousWetness is { } before)
             {
                 var wasWet = before >= 3;
                 var isWet = wetness >= 3;
                 if (!wasWet && isWet)
                 {
-                    TryEmit(alerts, "weather", AlertSeverity.Important, "A pista está molhada. Se puder, coloque pneus de chuva no próximo pit.", now, WeatherCooldown);
+                    TryEmit(alerts, "weather", AlertSeverity.Important, RainArrivedText(state, lapSec), now, WeatherCooldown);
                 }
                 else if (wasWet && !isWet)
                 {
-                    TryEmit(alerts, "weather", AlertSeverity.Info, "A pista está secando. Considere pneus secos no próximo pit.", now, WeatherCooldown);
+                    TryEmit(alerts, "weather", AlertSeverity.Info, TrackDryingText(state, lapSec), now, WeatherCooldown);
                 }
             }
 
@@ -169,8 +177,51 @@ public sealed class RaceAlertManager
         }
     }
 
+    private static string LapClock(double sec) => $"{(int)sec / 60}:{(int)sec % 60:00}";
+
+    private string RainArrivedText(RaceEngineerState state, double? lapSec)
+    {
+        var parts = new List<string> { "A pista está molhada." };
+        if (lapSec is { } wet && _dryLapSec is { } dry && wet - dry >= 1.0)
+        {
+            parts.Add($"Sua volta caiu de {LapClock(dry)} para {LapClock(wet)} ({(int)Math.Round(wet - dry)} s mais lenta).");
+        }
+
+        if (state.Fuel.AutonomyLaps is { } autonomy && autonomy > 0)
+        {
+            parts.Add($"Com o tanque atual você faz cerca de {(int)Math.Floor(autonomy)} voltas.");
+        }
+
+        parts.Add(state.Plan.Available && state.Plan.NextStopWindowFromLap is { } from && state.Plan.NextStopWindowToLap is { } to
+            ? $"Sua parada prevista é entre as voltas {from} e {to} — marque pneu de chuva."
+            : "Se puder, coloque pneu de chuva no próximo pit.");
+        return string.Join(" ", parts);
+    }
+
+    private string TrackDryingText(RaceEngineerState state, double? lapSec)
+    {
+        var parts = new List<string> { "A pista está secando." };
+        if (lapSec is { } dry && _wetLapSec is { } wet && wet - dry >= 1.0)
+        {
+            parts.Add($"Sua volta voltou para {LapClock(dry)}.");
+        }
+
+        if (state.Plan.Available && state.Plan.NextStopWindowFromLap is { } from && state.Plan.NextStopWindowToLap is { } to)
+        {
+            parts.Add($"Faltam {state.Plan.LapsRemaining} voltas; sua próxima parada é entre as voltas {from} e {to} — pode voltar para pneu seco.");
+        }
+        else
+        {
+            parts.Add("Pode voltar para pneu seco no próximo pit.");
+        }
+
+        return string.Join(" ", parts);
+    }
+
     private void EvaluateFuel(RaceEngineerState state, List<RaceAlert> alerts, DateTimeOffset now)
     {
+        if (state.Telemetry.OnPitRoad) return;   // na rua de box o combustivel esta sendo tratado; nao alertar
+
         var plan = state.Fuel;
         if (plan.LapsRemaining is not { } lapsLeft || lapsLeft <= 0)
         {

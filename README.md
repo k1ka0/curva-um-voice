@@ -2,7 +2,7 @@
 
 Engenheiro de corrida local para Windows, por voz, em português: lê a telemetria do iRacing pela SDK oficial (memória compartilhada, somente leitura), calcula estratégia de combustível, fala por rádio, executa comandos de box/chat pelo broadcast oficial (confirmando pela telemetria), alerta, guarda histórico de voltas e analisa pilotagem. **Compatível com o iRacing®** (marca de terceiros, usada apenas para indicar compatibilidade).
 
-Estado atual: **v1.7** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva + v1.4 comandos do SDK para telemetria/texturas + v1.5 plano de corrida por stints + v1.6 aplicar o plano no box + v1.7 ícone) — ver `docs/pendencias.md`.
+Estado atual: **v1.8** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva + v1.4 comandos do SDK para telemetria/texturas + v1.5 plano de corrida por stints + v1.6 aplicar o plano no box + v1.7 ícone + v1.8 chuva proativa, plano × economia, demo com clima/paradas) — ver `docs/pendencias.md`.
 
 ## O que funciona
 
@@ -50,7 +50,7 @@ CurvaUmVoice.exe --diagnostico           -> gera relatorios\diagnostico-AAAAMMDD
 CurvaUmVoice.exe --import-ibt="arquivo.ibt" -> importa um arquivo .ibt (voltas, relatório e histórico)
 ```
 
-No modo demo o simulador interno também aceita os comandos de box, então o ciclo enviar → confirmar funciona sem o jogo.
+No modo demo o simulador interno também aceita os comandos de box, então o ciclo enviar → confirmar funciona sem o jogo. A corrida da demo é longa (40 voltas de 93 s, 30 L iniciais, tanque de 46 L), com **chuva entre as voltas 15 e 28** (pista 4 → 6, volta de ~1:48; secagem nas voltas 25–28) e **paradas simuladas**: quando há pedido de box e o combustível está no fim, o "piloto" entra no pit (26 s, carro a 60 km/h), abastece o pedido (sem pedido, enche o tanque), troca os pneus pedidos e zera o serviço — então o plano re-marca a parada seguinte; se o combustível acabar antes, ele para sozinho.
 
 ### Nome, dados e migração
 
@@ -86,6 +86,12 @@ Para corridas longas (1 h, 2 h, várias paradas): `RacePlanCalculator` usa o mes
 Com **Configuração → Estratégia e dados → APLICAR PLANO NO BOX = Ligado** (padrão desligado), aceitar o plano (responder "sim" à oferta, ou dizer "aplica o plano no box") deixa o box **já marcado**: `PlanAutoApplier` envia o combustível da próxima parada pelo broadcast oficial de pit (mesmo caminho validado/confirmado pela telemetria) e responde "Próxima parada já marcada: 44 litros." — depois de cada abastecimento (PitSv zerado e tanque cheio) ele recalcula e **re-marca a parada seguinte**: "Atualizei a próxima parada: 29 litros." Com **PNEUS NO PLANO AUTOMÁTICO = Ligado** marca também a troca dos 4 pneus em cada parada.
 
 Regras: só age com o carro na pista e fora da rua de box; só envia quando o box diverge do plano (tolerância de 1,5 L ou 5% para não ficar re-marcando por 1 litro a cada volta); **comando manual do piloto pausa o automático** ("Pausei a aplicação automática do plano: você comandou o box na mão. Para reativar, diga: aplica o plano no box.") e ele só volta a marcar quando o piloto aceitar/pedir de novo; se o plano deixar de ter paradas, nada é marcado. A oferta do plano fica valendo por **2 minutos** após ser falada (a janela curta de escuta de 7 s é só o atalho para responder na hora; se o piloto responder "sim" pelo PTT depois, também vale). Se a aplicação automática estiver desligada, nada é marcado e a fala diz onde ligar.
+
+### Chuva proativa e plano × economia (v1.8)
+
+- **Alertas de chuva com impacto** (`RaceAlertManager.EvaluateWeather` agora recebe o estado): ao entrar na pista molhada (`TrackWetness` cruza para ≥ 3) a fala diz o que mudou e o que fazer — *"A pista está molhada. Sua volta caiu de 1:33 para 1:48 (15 s mais lenta). Com o tanque atual você faz cerca de 15 voltas. Sua parada prevista é entre as voltas 20 e 22 — marque pneu de chuva."* (guarda a referência de volta seca × molhada; sem plano disponível, diz `Se puder, coloque pneu de chuva no próximo pit.`). Quando seca (`TrackWetness` volta abaixo de 3): *"A pista está secando. Sua volta voltou para 1:34. Faltam N voltas; sua próxima parada é entre as voltas X e Y — pode voltar para pneu seco."* Os alertas de "Está chovendo." / "A chuva parou." continuam. Na rua de box (OnPitRoad) não há alerta de autonomia (evita "combustível para mais uma volta" durante a parada).
+- **Plano × economia** (`RacePlan.SaveAlternative`): quando a última parada é curta (déficit ≤ 1,5 volta de combustível e economia por volta ≤ 15% do consumo), o plano traz a alternativa — *"Alternativa: não parar e economizar 0,2 litros por volta (8%) na última volta."* (ou `Alternativa: pular a última parada e economizar … nas N voltas finais.`) e a linha curta ganha `· ou economize 0,2 L/volta`.
+- **Demo com clima e paradas**: ver acima (corrida de 40 voltas, chuva nas voltas 15–28, paradas simuladas de 26 s com abastecimento/troca de pneus e re-marcação do box).
 
 ### Comandos válidos
 
@@ -137,7 +143,7 @@ Perguntas novas: **"quanto preciso economizar?"** → plano de economia (leve at
 - **Perguntas novas**: "onde estou perdendo tempo?" (compara a última volta com a melhor válida: setor pior, ponto do traçado com maior perda de velocidade, metros de freada antecipada, atraso para voltar ao acelerador), "qual minha volta ideal?" (soma dos melhores setores), "qual minha melhor volta nesse circuito?" (histórico guardado), "qual meu consumo médio com esse carro?" (histórico guardado + setor onde costuma perder), "relatório da corrida". O interpretador antigo segue respondendo "qual minha melhor volta" (da sessão) — as perguntas de histórico exigem "nesse circuito", "guardada", "com esse carro" etc.
 - **Relatório pós-sessão**: ao ver a bandeira quadriculada (ou pelo "relatório da corrida"), grava `%LOCALAPPDATA%\iRacingAssistAI\relatorios\relatorio-AAAAMMDD-HHmmss.md` (resumo, melhor volta, volta ideal, consumo, tabela de voltas com setores) e fala o resumo pelo rádio.
 - **Importar `.ibt`**: `iRacingAssist.Desktop.exe --import-ibt="C:\caminho\arquivo.ibt"` — lê o arquivo (somente leitura, mapeado em memória), reconstrói as voltas, grava no histórico, salva o relatório em markdown e imprime o resumo (validado em arquivos reais de F4/Adelaide, BMW M2/Oulton e Ray/Oschersleben).
-- **Demo acelerada** (para ver alertas e voltas sem esperar): `iRacingAssist.Desktop.exe --demo --timescale=10` → uma volta de 93 s em ~9,3 s.
+- **Demo acelerada** (para ver alertas, chuva e paradas sem esperar): `CurvaUmVoice.exe --demo --timescale=10` → uma volta de 93 s em ~9,3 s (corrida inteira em ~6 min); `--timescale=60` corre a corrida de 40 voltas em ~1 min.
 
 ### IA local (v0.5) — opcional
 

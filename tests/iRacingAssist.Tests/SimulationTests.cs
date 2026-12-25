@@ -13,7 +13,7 @@ public class SimulationTests
         Assert.Equal(SourceMode.Demo, snapshot.Mode);
         Assert.Equal(SessionKind.Race, snapshot.SessionKind);
         Assert.Equal("Autódromo José Carlos Pace", snapshot.TrackName);
-        Assert.Equal(12, snapshot.SessionLapsTotal);
+        Assert.Equal(SimulatedTelemetrySource.TotalLaps, snapshot.SessionLapsTotal);
         Assert.InRange(snapshot.FuelLiters!.Value, 0, SimulatedTelemetrySource.StartFuelLiters);
         Assert.True(snapshot.SpeedKmh > 0);
     }
@@ -32,7 +32,7 @@ public class SimulationTests
         Assert.Equal(2, lap2.Lap);
         Assert.Equal(SimulatedTelemetrySource.StartFuelLiters, lap1.FuelLiters!.Value, 1);
         Assert.Equal(SimulatedTelemetrySource.StartFuelLiters - SimulatedTelemetrySource.FuelPerLap, lap2.FuelLiters!.Value, 1);
-        Assert.Equal(11, lap2.SessionLapsRemain);   // 12 voltas, na volta 2
+        Assert.Equal(SimulatedTelemetrySource.TotalLaps - 1, lap2.SessionLapsRemain);   // corrida longa da demo, na volta 2
     }
 
     [Fact]
@@ -52,8 +52,8 @@ public class SimulationTests
         Assert.Equal(3, state.Fuel.Samples);
         Assert.Equal(SimulatedTelemetrySource.FuelPerLap, state.Fuel.MedianPerLap!.Value, 2);
         Assert.Equal(4, state.Telemetry.Lap);
-        Assert.Equal(9, state.Fuel.LapsRemaining!.Value);
-        // 28 - 2.4*3 = 20.8 L; precisa de (9+0.5)*2.4 = 22.8 L
+        Assert.Equal(SimulatedTelemetrySource.TotalLaps - 3, state.Fuel.LapsRemaining!.Value);
+        // 30 - 2.4*3 = 22.8 L; precisa de (37+0.5)*2.4 = 90 L
         Assert.Equal(Core.Strategy.FuelVerdict.NotEnough, state.Fuel.Verdict);
     }
 }

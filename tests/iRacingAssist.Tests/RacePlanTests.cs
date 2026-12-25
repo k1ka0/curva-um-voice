@@ -49,6 +49,25 @@ public class RacePlanTests
         Assert.Equal(44, plan.NextFuelLiters);
         Assert.Equal(40, plan.NextStopWindowFromLap);
         Assert.Equal(42, plan.NextStopWindowToLap);
+        Assert.Null(plan.SaveAlternative);
+    }
+
+    [Fact]
+    public void ParadaCurtaPertoDoFimTemAlternativaDeEconomia()
+    {
+        // 25 L para 10 voltas: falta pouco (0,2 L) -> melhor economizar do que parar
+        var plan = RacePlanCalculator.Compute(Fuel(fuel: 25, lapsRemain: 10), Snap(), 30);
+
+        Assert.True(plan.Available);
+        Assert.NotNull(plan.SaveAlternative);
+        var save = plan.SaveAlternative!;
+        Assert.Equal(1, save.LapsToSave);
+        Assert.False(save.SkipsLastStopOnly);
+        Assert.InRange(save.TotalLiters, 0.15, 0.25);
+        Assert.InRange(save.PerLapLiters, 0.15, 0.25);
+        Assert.InRange(save.PercentOfLap, 6, 10);
+        Assert.Contains("Alternativa: não parar e economizar 0,2 litros por volta (8%) na última volta.", plan.Summary);
+        Assert.Contains("ou economize 0,2 L/volta", plan.ShortLine);
     }
 
     [Fact]
