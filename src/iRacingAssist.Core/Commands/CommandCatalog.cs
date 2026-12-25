@@ -33,6 +33,7 @@ public static class CommandCatalog
         new(EngineerIntent.GetSessionInfo, "que sessão é essa?", "Sessão, pista, carro e volta atual."),
         new(EngineerIntent.GetPosition, "qual minha posição?", "Posição e total de carros."),
         new(EngineerIntent.GetBoxStatus, "o que está marcado no box?", "Serviços marcados no box (combustível, pneus, reparo...)."),
+        new(EngineerIntent.GetRacePlan, "como está o plano?", "Corrida longa: quantas paradas, janela da próxima parada e quanto colocar em cada uma."),
         new(EngineerIntent.Help, "ajuda", "Resumo do que dá para perguntar."),
     };
 
@@ -84,6 +85,7 @@ public static class CommandCatalog
         "Comandos de box mudam o que está marcado no box — quem executa é o iRacing, e o app confirma pela telemetria.",
         "O composto de pneu (seco/chuva) não tem confirmação pela telemetria; o app avisa quando você pede.",
         "Frase fora do vocabulário: com a IA ligada ela tenta entender; senão o app pede para reformular.",
+        "O plano de corrida é por combustível/tempo (tanque, consumo, voltas restantes, custo de parada); desgaste de pneu não entra porque a telemetria não expõe.",
     };
 
     public static CommandCatalogData Build(ChatMacroLibrary? macros = null)

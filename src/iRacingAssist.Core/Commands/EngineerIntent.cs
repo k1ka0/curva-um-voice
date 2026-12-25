@@ -34,6 +34,9 @@ public enum EngineerIntent
     GetBoxStatus,
     Help,
 
+    /// <summary>Plano de corrida: paradas, janela da proxima parada e quanto colocar (corrida longa).</summary>
+    GetRacePlan,
+
     /// <summary>Comando de box resolvido por CarCommandParser e entregue ao dispatcher.</summary>
     CarCommand,
 

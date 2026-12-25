@@ -29,10 +29,14 @@ public static class EngineerSpeech
         EngineerIntent.GetSessionInfo => SessionInfo(state),
         EngineerIntent.GetPosition => Position(state),
         EngineerIntent.GetBoxStatus => BoxStatus(state),
+        EngineerIntent.GetRacePlan => Plan(state),
         EngineerIntent.VehicleControlUnsupported => "Não tenho comando para faróis ou outros controles do carro: a SDK do iRacing não expõe isso de forma documentada.",
         EngineerIntent.Help => "Você pode perguntar quanto combustível tem, quantas voltas dá, se dá para terminar, quanto economizar, onde está perdendo tempo, sua volta ideal, sua melhor volta guardada ou sua posição. E pode falar comandos de box: coloca trinta litros, abastece até o fim, troca os pneus dianteiros, ativa o reparo rápido, limpa o para-brisa, ou limpa tudo. Também dá para começar ou parar a gravação de telemetria e recarregar as texturas. A lista completa está no botão Comandos válidos, na janela do app.",
         _ => "Não entendi. Experimente perguntar: quanto combustível tenho?",
     };
+
+    private static string Plan(RaceEngineerState s) =>
+        s.Plan.Available ? s.Plan.Summary : $"Ainda não consigo montar o plano: {s.Plan.UnavailableReason}.";
 
     private static string FuelLevel(RaceEngineerState s)
     {

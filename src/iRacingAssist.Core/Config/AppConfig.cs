@@ -5,6 +5,13 @@ namespace iRacingAssist.Core.Config;
 public sealed class AppConfig
 {
     public double MarginLaps { get; set; } = 0.5;
+
+    /// <summary>Custo estimado de uma parada no box em segundos (usado no plano de corrida).</summary>
+    public double PitLossSeconds { get; set; } = 30;
+
+    /// <summary>Oferecer o plano de corrida por voz quando a corrida comeca (uma vez por sessao).</summary>
+    public bool PlanOfferEnabled { get; set; } = true;
+
     public int SpeechVolume { get; set; } = 80;
     public int SpeechRate { get; set; } = 0;
     public string VoiceName { get; set; } = "";

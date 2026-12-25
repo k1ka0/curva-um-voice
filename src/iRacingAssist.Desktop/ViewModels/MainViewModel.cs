@@ -27,6 +27,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _listenTimer;
     private readonly DispatcherTimer _speechTimer;
+    private readonly PlanOfferCoordinator _planOffer = new();
+    private bool _awaitingPlanAnswer;
+    private DispatcherTimer? _offerSpeakTimer;
     private readonly DispatcherTimer _alertHideTimer;
     private RaceEngineerState _state = new();
 
@@ -221,6 +224,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _questionText = "";
     public string QuestionText { get => _questionText; set => Set(ref _questionText, value); }
 
+    private string _planText = "";
+    public string PlanText { get => _planText; private set => Set(ref _planText, value); }
+
     // ---------------------------------------------------------------------
 
     private void OnSnapshotArrived(TelemetrySnapshot snapshot)
@@ -283,11 +289,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SamplesText = fuel.Samples.ToString();
 
         (VerdictKey, VerdictText, VerdictDetail) = DescribeVerdict(fuel, s.Mode);
+        PlanText = _state.Plan.ShortLine;
 
         _host.Commands.OnSnapshot(s);
         UpdateBoxState(s);
 
         PublishReportOnCheckered(s);
+        MaybeOfferPlan(s);
 
         foreach (var alert in _host.Alerts.Evaluate(_state, DateTimeOffset.Now))
         {
@@ -635,10 +643,44 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void StopListening(string message)
     {
         _listenTimer.Stop();
+        _awaitingPlanAnswer = false;
+        _offerSpeakTimer?.Stop();
         _listeningByPtt = false;
         if (_host.Recognizer.IsListening) _host.Recognizer.Stop();
         ListeningVisibility = Visibility.Collapsed;
         if (_host.Recognizer.IsAvailable) VoiceDetailText = message;
+    }
+
+    /// <summary>
+    /// Quando a corrida esta rodando e o plano existe, oferece uma vez por sessao:
+    /// "Tenho um planejamento para esta corrida. Quer que eu fale?" -> se responder sim, fala o plano.
+    /// </summary>
+    private void MaybeOfferPlan(TelemetrySnapshot s)
+    {
+        if (!_host.Config.PlanOfferEnabled || _awaitingPlanAnswer) return;
+        if (_host.Ptt.IsCapturing || _host.Recognizer.IsListening || _host.Synth.IsSpeaking || _host.Scheduler.PendingCount > 0) return;
+        if (!_planOffer.ShouldOffer(s, _state.Plan)) return;
+
+        _planOffer.MarkOffered();
+        const string text = "Tenho um planejamento para esta corrida. Quer que eu fale?";
+        _host.Logger.Information("Oferta do plano: {Text}", text);
+        LastAnswerText = text;
+        _awaitingPlanAnswer = true;
+        _host.Synth.Speak(text);
+
+        // espera a fala terminar para abrir uma janela curta de escuta (sim/não)
+        var ticks = 0;
+        _offerSpeakTimer?.Stop();
+        _offerSpeakTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+        _offerSpeakTimer.Tick += (_, _) =>
+        {
+            if (_host.Synth.IsSpeaking && ticks++ < 40) return;
+            _offerSpeakTimer?.Stop();
+            if (!_awaitingPlanAnswer) return;
+            VoiceDetailText = "Responda sim ou não (ou faça outra pergunta)…";
+            StartListening(TimeSpan.FromSeconds(7), byPtt: false);
+        };
+        _offerSpeakTimer.Start();
     }
 
     // --- Push-to-talk configurable (segurar = falar, soltar = parar) ---
@@ -787,6 +829,28 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (string.IsNullOrWhiteSpace(text)) return;
         LastCommandText = text.Trim();
         QuestionText = "";
+
+        if (_awaitingPlanAnswer)
+        {
+            _awaitingPlanAnswer = false;
+            var answer = PlanOfferCoordinator.InterpretAnswer(text);
+            if (answer == PlanAnswer.Yes)
+            {
+                PublishAnswer(_host.Router.Route("como esta o plano"));
+                return;
+            }
+
+            if (answer == PlanAnswer.No)
+            {
+                LastAnswerText = "Tudo bem. É só perguntar: como está o plano, quando quiser.";
+                _host.Logger.Information("Oferta do plano recusada: {Text}", text);
+                _host.Synth.Speak(LastAnswerText);
+                return;
+            }
+
+            // respondeu outra coisa: segue o fluxo normal (e atende o que o piloto pediu)
+        }
+
         var result = _host.Router.Route(text);
 
         if (!result.Understood && _host.Ai is not null)

@@ -146,6 +146,17 @@
                         </Grid>
                         <Grid Margin="0,6,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="TEMPO DE PARADA (S)" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <Slider Grid.Column="1" Minimum="0" Maximum="120" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding PitLossSeconds}" VerticalAlignment="Center" Width="300" HorizontalAlignment="Left"/>
+                            <TextBlock Grid.Column="2" Text="{Binding PitLossLabel}" FontSize="13" VerticalAlignment="Center" Width="60" TextAlignment="Right"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="OFERECER PLANO NA CORRIDA" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Style="{StaticResource Roda}" Content="{Binding PlanOfferText}" Command="{Binding TogglePlanOfferCommand}" HorizontalAlignment="Left"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="HISTÓRICO DE VOLTAS" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
                             <Button Grid.Column="1" Style="{StaticResource Roda}" Content="{Binding HistoryText}" Command="{Binding ToggleHistoryCommand}" HorizontalAlignment="Left"/>
                         </Grid>

@@ -18,7 +18,8 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly string[] _providers = { "OpenAI-compatível (llama-server, Groq, OpenRouter...)", "Ollama (/api/chat)" };
 
     private int _inputIndex, _outputIndex, _voiceIndex, _modelIndex, _providerIndex;
-    private double _volume, _rate, _listenSeconds, _margin;
+    private double _volume, _rate, _listenSeconds, _margin, _pitLoss;
+    private bool _planOffer;
     private bool _radio, _beeps, _history, _llmEnabled;
     private string _endpoint = "", _model = "", _apiKey = "", _timeoutText = "4000";
     private string _status = "", _probe = "", _pttText = "";
@@ -50,6 +51,8 @@ public sealed class SettingsViewModel : ObservableObject
         _rate = cfg.SpeechRate;
         _listenSeconds = cfg.ListenSeconds;
         _margin = cfg.MarginLaps;
+        _pitLoss = cfg.PitLossSeconds;
+        _planOffer = cfg.PlanOfferEnabled;
         _radio = cfg.RadioEffect;
         _beeps = cfg.RadioBeeps;
         _history = cfg.HistoryEnabled;
@@ -74,6 +77,7 @@ public sealed class SettingsViewModel : ObservableObject
         ToggleRadioCommand = new RelayCommand(_ => { RadioOn = !RadioOn; });
         ToggleBeepsCommand = new RelayCommand(_ => { BeepsOn = !BeepsOn; });
         ToggleHistoryCommand = new RelayCommand(_ => { HistoryOn = !HistoryOn; });
+        TogglePlanOfferCommand = new RelayCommand(_ => { PlanOfferOn = !PlanOfferOn; });
         ToggleLlmCommand = new RelayCommand(_ => { LlmOn = !LlmOn; });
         PttCaptureCommand = new RelayCommand(_ => StartPttCapture());
         PttCancelCommand = new RelayCommand(_ => { if (_host.Ptt.IsCapturing) _host.Ptt.CancelCapture(); });
@@ -113,6 +117,10 @@ public sealed class SettingsViewModel : ObservableObject
     public string ListenSecondsLabel => $"{(int)Math.Round(_listenSeconds)} s";
     public double Margin { get => _margin; set { if (Set(ref _margin, Math.Round(value, 2))) Raise(nameof(MarginLabel)); } }
     public string MarginLabel => _margin.ToString("0.##").Replace('.', ',') + " volta(s)";
+    public double PitLossSeconds { get => _pitLoss; set { if (Set(ref _pitLoss, Math.Round(value / 5) * 5)) Raise(nameof(PitLossLabel)); } }
+    public string PitLossLabel => $"{_pitLoss:0} s";
+    public bool PlanOfferOn { get => _planOffer; set { if (Set(ref _planOffer, value)) Raise(nameof(PlanOfferText)); } }
+    public string PlanOfferText => _planOffer ? "Ligado" : "Desligado";
 
     public bool RadioOn { get => _radio; set { if (Set(ref _radio, value)) Raise(nameof(RadioText)); } }
     public string RadioText => _radio ? "Ligado" : "Desligado";
@@ -146,6 +154,7 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand ToggleRadioCommand { get; }
     public RelayCommand ToggleBeepsCommand { get; }
     public RelayCommand ToggleHistoryCommand { get; }
+    public RelayCommand TogglePlanOfferCommand { get; }
     public RelayCommand ToggleLlmCommand { get; }
     public RelayCommand PttCaptureCommand { get; }
     public RelayCommand PttCancelCommand { get; }
@@ -277,6 +286,8 @@ public sealed class SettingsViewModel : ObservableObject
             InputDevice = current.InputDevice,
             OutputDevice = current.OutputDevice,
             MarginLaps = _margin,
+            PitLossSeconds = _pitLoss,
+            PlanOfferEnabled = _planOffer,
             SpeechVolume = (int)Math.Round(_volume),
             SpeechRate = (int)Math.Round(_rate),
             VoiceName = _voices.Count > 0 ? VoiceText : "",

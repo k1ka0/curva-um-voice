@@ -15,6 +15,9 @@ public sealed record RaceEngineerState
 
     /// <summary>Resumo do historico guardado para este carro nesta pista.</summary>
     public LapHistorySummary History { get; init; } = new();
+
+    /// <summary>Plano de corrida (stints/paradas) calculado a partir do combustivel e do tempo restante.</summary>
+    public RacePlan Plan { get; init; } = new();
 }
 
 public sealed class RaceEngineerService
@@ -34,6 +37,9 @@ public sealed class RaceEngineerService
     }
 
     public RaceEngineerState State { get; private set; }
+
+    /// <summary>Custo estimado de uma parada (segundos) — usado no plano e mostrado no texto.</summary>
+    public double PitLossSeconds { get; set; } = 30;
 
     /// <summary>Margem de seguranca em voltas (pode ser alterada em runtime pela tela de Configuracao).</summary>
     public double MarginLaps
@@ -66,12 +72,14 @@ public sealed class RaceEngineerService
         var memoryAvg = _memory?.AveragePerLap(key);
         var memoryCount = _memory?.Count(key) ?? 0;
 
+        var fuel = FuelPlanCalculator.Compute(snapshot, _fuelTracker, _marginLaps, memoryAvg, memoryCount);
         State = new RaceEngineerState
         {
             Telemetry = snapshot,
-            Fuel = FuelPlanCalculator.Compute(snapshot, _fuelTracker, _marginLaps, memoryAvg, memoryCount),
+            Fuel = fuel,
             Laps = laps ?? Array.Empty<LapRecord>(),
             History = history ?? new LapHistorySummary(),
+            Plan = RacePlanCalculator.Compute(fuel, snapshot, PitLossSeconds),
         };
         return State;
     }

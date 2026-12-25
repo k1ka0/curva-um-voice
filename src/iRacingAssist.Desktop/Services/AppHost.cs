@@ -65,7 +65,10 @@ public sealed class AppHost : IDisposable
         OutputDeviceName = AudioDevices.NameOf(OutputDevices, outputNumber);
 
         Memory = new FuelMemoryStore();
-        Engineer = new RaceEngineerService(marginLaps: Config.MarginLaps, memory: Memory);
+        Engineer = new RaceEngineerService(marginLaps: Config.MarginLaps, memory: Memory)
+        {
+            PitLossSeconds = Config.PitLossSeconds,
+        };
         Commands = new PitCommandDispatcher(_sender, () => Engineer.State, () => _macros);
         Router = new CommandRouter(Engineer, Commands);
 
@@ -208,6 +211,8 @@ public sealed class AppHost : IDisposable
     public void ApplyConfig(AppConfig updated)
     {
         Config.MarginLaps = Math.Max(0, Math.Round(updated.MarginLaps, 2));
+        Config.PitLossSeconds = Math.Clamp(Math.Round(updated.PitLossSeconds / 5) * 5, 0, 120);
+        Config.PlanOfferEnabled = updated.PlanOfferEnabled;
         Config.SpeechVolume = Math.Clamp(updated.SpeechVolume, 0, 100);
         Config.SpeechRate = Math.Clamp(updated.SpeechRate, -10, 10);
         var voiceChanged = !string.Equals(Config.VoiceName ?? "", updated.VoiceName ?? "", StringComparison.OrdinalIgnoreCase);
@@ -235,11 +240,12 @@ public sealed class AppHost : IDisposable
         }
 
         Engineer.MarginLaps = Config.MarginLaps;
+        Engineer.PitLossSeconds = Config.PitLossSeconds;
         EnsureHistory();
         SwitchWhisperModelIfNeeded();
         ApplyLlm();
-        _logger.Information("Configuração aplicada: margem={Margin} volume={Volume} radio={Radio} bips={Beeps} escuta={Listen}s historico={History} IA={Llm}",
-            Config.MarginLaps, Config.SpeechVolume, Config.RadioEffect, Config.RadioBeeps, Config.ListenSeconds, Config.HistoryEnabled, Config.LlmEnabled);
+        _logger.Information("Configuração aplicada: margem={Margin} parada={PitLoss}s oferta={Offer} volume={Volume} radio={Radio} bips={Beeps} escuta={Listen}s historico={History} IA={Llm}",
+            Config.MarginLaps, Config.PitLossSeconds, Config.PlanOfferEnabled, Config.SpeechVolume, Config.RadioEffect, Config.RadioBeeps, Config.ListenSeconds, Config.HistoryEnabled, Config.LlmEnabled);
         ConfigChanged?.Invoke();
     }
 

@@ -26,6 +26,7 @@ public static class LlmPrompt
         ("GetSessionInfo", "sessão, circuito, carro, volta atual"),
         ("GetPosition", "posição na corrida"),
         ("GetBoxStatus", "o que está marcado no box"),
+        ("GetRacePlan", "plano de corrida: paradas, janela da próxima parada, quanto colocar"),
         ("GetSessionReport", "relatório/resumo da corrida até agora"),
         ("Help", "o que o assistente sabe fazer"),
         ("VehicleControlUnsupported", "faróis, limpador, pisca (não suportado)"),
