@@ -35,6 +35,40 @@ iRacing (memória compartilhada)               SimulatedTelemetrySource (--demo)
                                               ISpeechSynthesizer (WindowsSynthesizer) -> alto-falante
 ```
 
+### Comandos de box e chat (v0.2)
+
+```
+texto/fala -> IntentParser (perguntas) --casou--> EngineerSpeech -> resposta
+                   | nao casou
+                   v
+           CarCommandParser (comandos de box/chat) --casou--> CarRequest
+                   |
+                   v
+          PitCommandDispatcher.Execute(request)
+            1. conectado?                       nao -> Rejected
+            2. piloto no carro? (OnTrack|OnPitRoad) nao -> Rejected
+            3. resolve o pedido com o estado (ex.: FuelToFinish usa mediana/margem)
+            4. valida parametros
+            5. ICarCommandSender.SendPitCommand / SendChatMacro
+            6. (se verificavel) guarda a expectativa e espera ate 2 s
+                   ^
+                   | OnSnapshot(snapshot) a cada leitura
+            7. PitSvFlags/PitSvFuel atendem? -> Confirmed  |  janela expirou -> NotConfirmed
+```
+
+- `ICarCommandSender`: live = `IRacingBroadcastSender` (broadcast oficial, `SendNotifyMessage`), demo = o proprio `SimulatedTelemetrySource` (aplica o comando no estado que o `Read()` devolve). `AppHost.SwitchableSender` encaminha para a fonte atual.
+- A expectativa de confirmacao e derivada dos passos enviados: pneus -> bits 0x01–0x08, combustivel -> bit 0x10 + `PitSvFuel` dentro de 5%, esvaziar -> bits zerados, etc. Onde nao existe variavel de confirmacao (composto de pneu, chat), o feedback e `Sent` com "não tem confirmação pela telemetria".
+- `ChatMacroLibrary` le `Documentos\iRacing\app.ini` (secao `[Autochat Messages]`) e acha o slot pela frase ("Pitting In", "Pass Left"...). Envia o indice zero-based.
+- `ElevationGuard` (Telemetry): se `iracingsim64dx11.exe` esta elevado e o app nao, avisa na faixa do box (UIPI descarta o broadcast silenciosamente).
+
+### Memória de consumo (carro + pista)
+
+`FuelMemoryStore`: JSON em `%LOCALAPPDATA%\iRacingAssistAI\memoria_combustivel.json`, chave `carro@pista` normalizada, ultimas 20 amostras, media aparada (10% de cada ponta com 6+ amostras). O `RaceEngineerService` grava cada volta limpa medida, zera o `FuelTracker` quando muda carro/pista e usa a memoria como estimativa ja na volta 1. Prioridade do consumo: medido (mediana) > instantaneo (`FuelUsePerHour`) > memoria.
+
+### Rádio (voz com efeito)
+
+`WindowsSynthesizer` sintetiza a SAPI para um `MemoryStream` em PCM 16 kHz mono (`SetOutputToAudioStream`), converte para float, aplica `RadioEffect` (BQ passa-faixa 250–4600 Hz, presenca 1,7–3,3 kHz, `tanh(1,45)`, chiado 0,004, pico 0,9), envolve com `RadioBeeps.Open/Close` (1680 Hz/62 ms e 1340 Hz/52 ms, com estalos de squelch) e toca com `NAudio.Wave.WaveOut` numa thread de trabalho; nova fala cancela a anterior (geracao). Config: `RadioEffect`, `RadioBeeps`.
+
 ## Projetos
 
 ### iRacingAssist.Core (net10.0)

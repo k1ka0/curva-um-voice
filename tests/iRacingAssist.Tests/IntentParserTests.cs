@@ -76,9 +76,17 @@ public class IntentParserTests
     [InlineData("Remove o abastecimento")]
     [InlineData("Ativa o reparo rápido")]
     [InlineData("Quando parar nos box quero adicionar 3 litros")]
-    public void ComandosDePit_ReconhecidosComoNaoImplementados(string text)
+    public void ComandosDeBox_NaoVmComoPergunta_ESimComoPedido(string text)
     {
-        Assert.Equal(EngineerIntent.PitCommandUnsupported, IntentParser.Parse(text));
+        // nao sao pergunta operacional: quem trata e o CarCommandParser + dispatcher
+        Assert.Equal(EngineerIntent.Unknown, IntentParser.Parse(text));
+        Assert.True(CarCommandParser.TryParse(text, out _));
+    }
+
+    [Fact]
+    public void PerguntaBoxMarcado_EhConsulta()
+    {
+        Assert.Equal(EngineerIntent.GetBoxStatus, IntentParser.Parse("O que está marcado no box?"));
     }
 
     [Theory]

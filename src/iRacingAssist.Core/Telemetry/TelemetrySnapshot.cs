@@ -40,6 +40,8 @@ public sealed record TelemetrySnapshot
     public double? Brake { get; init; }
     public double? FuelLiters { get; init; }
     public double? FuelPct { get; init; }
+    public double? FuelUsePerHour { get; init; }
+    public double? FuelTankMaxLiters { get; init; }
     public double? TrackTempC { get; init; }
     public double? AirTempC { get; init; }
 
@@ -55,6 +57,7 @@ public sealed record TelemetrySnapshot
     public double? SessionTimeSec { get; init; }
     public double? SessionTimeRemainSec { get; init; }
     public int? SessionLapsRemain { get; init; }
+    public int? SessionLapsRemainEx { get; init; }
     public int? SessionLapsTotal { get; init; }
 
     // Estado
@@ -64,5 +67,8 @@ public sealed record TelemetrySnapshot
     public uint Flags { get; init; }
     public int? PitSvcFlags { get; init; }
     public double? PitSvcFuelLiters { get; init; }
+    public int? FastRepairAvailable { get; init; }
+    public int? TireCompound { get; init; }
+    public int? EngineWarnings { get; init; }
     public double? TrackLengthKm { get; init; }
 }

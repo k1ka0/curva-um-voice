@@ -201,6 +201,40 @@
             </Style.Triggers>
         </Style>
 
+        <!-- Faixa do box (BoxStateKey: idle | ok | warn | bad) -->
+        <Style x:Key="FaixaBox" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource InsetBrush}"/>
+            <Setter Property="BorderBrush" Value="#2C3442"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding BoxStateKey}" Value="ok">
+                    <Setter Property="BorderBrush" Value="#1E7A45"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BoxStateKey}" Value="warn">
+                    <Setter Property="BorderBrush" Value="#B45309"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BoxStateKey}" Value="bad">
+                    <Setter Property="BorderBrush" Value="#B91C1C"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="BoxStateText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding BoxStateKey}" Value="ok">
+                    <Setter Property="Foreground" Value="#4ADE80"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BoxStateKey}" Value="warn">
+                    <Setter Property="Foreground" Value="#FBBF24"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BoxStateKey}" Value="bad">
+                    <Setter Property="Foreground" Value="#F87171"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="VereditoTexto" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Style.Triggers>

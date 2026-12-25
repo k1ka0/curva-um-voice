@@ -8,6 +8,13 @@ public interface ISpeechSynthesizer : IDisposable
     IReadOnlyList<string> PtBrVoices { get; }
     int Volume { get; set; }
     int Rate { get; set; }
+
+    /// <summary>Passa a fala pelo filtro de radio de equipe (pit wall).</summary>
+    bool RadioEffectEnabled { get; set; }
+
+    /// <summary>Bip de abertura/fechamento do radio antes e depois da fala.</summary>
+    bool BeepsEnabled { get; set; }
+
     bool TrySelectVoice(string name);
     void Speak(string text);
     void Stop();

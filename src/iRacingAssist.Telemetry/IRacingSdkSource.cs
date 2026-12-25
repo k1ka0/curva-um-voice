@@ -257,6 +257,8 @@ public sealed class IRacingSdkSource : ITelemetrySource, IDisposable
             Brake = F("Brake"),
             FuelLiters = F("FuelLevel"),
             FuelPct = F("FuelLevelPct"),
+            FuelUsePerHour = F("FuelUsePerHour"),
+            FuelTankMaxLiters = session?.DriverInfo?.DriverCarFuelMaxLtr,
             TrackTempC = F("TrackTemp"),
             AirTempC = F("AirTemp"),
             Lap = I("Lap"),
@@ -270,6 +272,7 @@ public sealed class IRacingSdkSource : ITelemetrySource, IDisposable
             SessionTimeSec = F("SessionTime"),
             SessionTimeRemainSec = F("SessionTimeRemain"),
             SessionLapsRemain = I("SessionLapsRemain"),
+            SessionLapsRemainEx = I("SessionLapsRemainEx"),
             SessionLapsTotal = sessionLapsTotal,
             OnTrack = B("IsOnTrack") ?? false,
             OnPitRoad = B("OnPitRoad") ?? false,
@@ -277,6 +280,9 @@ public sealed class IRacingSdkSource : ITelemetrySource, IDisposable
             Flags = (uint)(I("SessionFlags") ?? 0),
             PitSvcFlags = I("PitSvFlags"),
             PitSvcFuelLiters = F("PitSvFuel"),
+            FastRepairAvailable = I("FastRepairAvailable"),
+            TireCompound = I("PlayerTireCompound"),
+            EngineWarnings = I("EngineWarnings"),
             TrackLengthKm = ParseTrackLengthKm(session?.WeekendInfo?.TrackLength),
         };
     }

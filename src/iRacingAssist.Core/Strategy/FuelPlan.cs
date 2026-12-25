@@ -10,6 +10,15 @@ public enum FuelVerdict
     NotEnough,
 }
 
+/// <summary>De onde veio o consumo por volta usado no calculo.</summary>
+public enum FuelBasis
+{
+    None,
+    Measured,
+    InstantRate,
+    Memory,
+}
+
 /// <summary>Calculos de combustivel para a pergunta "da para terminar?".</summary>
 public sealed record FuelPlan
 {
@@ -19,6 +28,12 @@ public sealed record FuelPlan
     public double? AveragePerLap { get; init; }
     public double? MaxPerLap { get; init; }
     public double? LastLapPerLap { get; init; }
+
+    /// <summary>Consumo efetivamente usado: medido > instantaneo (FuelUsePerHour) > memoria carro@pista.</summary>
+    public double? EffectivePerLap { get; init; }
+    public FuelBasis Basis { get; init; } = FuelBasis.None;
+    public int MemorySamples { get; init; }
+
     public double? AutonomyLaps { get; init; }
     public int? LapsRemaining { get; init; }
     public double? MarginLaps { get; init; }
@@ -30,16 +45,40 @@ public sealed record FuelPlan
 
 public static class FuelPlanCalculator
 {
-    public static FuelPlan Compute(TelemetrySnapshot s, FuelTracker tracker, double marginLaps)
+    public static FuelPlan Compute(
+        TelemetrySnapshot s,
+        FuelTracker tracker,
+        double marginLaps,
+        double? memoryPerLap = null,
+        int memorySamples = 0)
     {
         var fuel = s.FuelLiters;
-        var median = tracker.MedianLitersPerLap;
+        var measured = tracker.MedianLitersPerLap;
         var estimateLap = EstimateLapSeconds(s);
+        var instant = InstantRatePerLap(s, estimateLap);
+
+        double? effective = null;
+        var basis = FuelBasis.None;
+        if (measured is > 0)
+        {
+            effective = measured;
+            basis = FuelBasis.Measured;
+        }
+        else if (instant is > 0)
+        {
+            effective = instant;
+            basis = FuelBasis.InstantRate;
+        }
+        else if (memoryPerLap is > 0)
+        {
+            effective = memoryPerLap;
+            basis = FuelBasis.Memory;
+        }
 
         double? autonomy = null;
-        if (fuel is not null && median is > 0)
+        if (fuel is not null && effective is > 0)
         {
-            autonomy = Math.Floor(fuel.Value / median.Value);
+            autonomy = Math.Floor(fuel.Value / effective.Value);
         }
 
         var lapsRemaining = RemainingLaps(s, estimateLap);
@@ -48,11 +87,11 @@ public static class FuelPlanCalculator
         double? shortfall = null;
         var verdict = FuelVerdict.Unknown;
 
-        if (fuel is not null && median is > 0 && lapsRemaining is > 0)
+        if (fuel is not null && effective is > 0 && lapsRemaining is > 0)
         {
-            var withMargin = (lapsRemaining.Value + Math.Max(0, marginLaps)) * median.Value;
+            var withMargin = (lapsRemaining.Value + Math.Max(0, marginLaps)) * effective.Value;
             needed = withMargin;
-            var withoutMargin = lapsRemaining.Value * median.Value;
+            var withoutMargin = lapsRemaining.Value * effective.Value;
             if (fuel.Value >= withMargin)
             {
                 verdict = FuelVerdict.Enough;
@@ -72,10 +111,13 @@ public static class FuelPlanCalculator
         {
             FuelLiters = fuel,
             Samples = tracker.Samples.Count,
-            MedianPerLap = median,
+            MedianPerLap = measured,
             AveragePerLap = tracker.AverageLitersPerLap,
             MaxPerLap = tracker.MaxLitersPerLap,
             LastLapPerLap = tracker.LastLapLiters,
+            EffectivePerLap = effective,
+            Basis = basis,
+            MemorySamples = memorySamples,
             AutonomyLaps = autonomy,
             LapsRemaining = lapsRemaining,
             MarginLaps = marginLaps,
@@ -84,6 +126,14 @@ public static class FuelPlanCalculator
             EstimatedLapSec = estimateLap,
             Verdict = verdict,
         };
+    }
+
+    /// <summary>Consumo por volta estimado pelo consumo instantaneo (L/h) da SDK, valido ja na 1a volta.</summary>
+    public static double? InstantRatePerLap(TelemetrySnapshot s, double? lapSec)
+    {
+        if (s.FuelUsePerHour is not > 0.5) return null;
+        if (lapSec is not > 5) return null;
+        return s.FuelUsePerHour.Value / 3600.0 * lapSec.Value;
     }
 
     /// <summary>Tempo de volta usado para converter tempo restante em voltas.</summary>
@@ -98,12 +148,14 @@ public static class FuelPlanCalculator
     {
         if (s.SessionKind == SessionKind.Race)
         {
+            // SessionLapsRemainEx: na iRacing devolve 32767 quando a sessao nao tem limite de voltas.
+            if (s.SessionLapsRemainEx is >= 0 and < 30000) return s.SessionLapsRemainEx;
             if (s.SessionLapsRemain is > 0) return s.SessionLapsRemain;
             if (s.SessionLapsTotal is > 0 && s.Lap is > 0)
             {
                 return Math.Max(0, s.SessionLapsTotal.Value - s.Lap.Value + 1);
             }
-            if (s.SessionTimeRemainSec is > 0 && lapSec is > 0)
+            if (s.SessionTimeRemainSec is > 0 and < 604800 && lapSec is > 0)
             {
                 return (int)Math.Ceiling(s.SessionTimeRemainSec.Value / lapSec.Value);
             }

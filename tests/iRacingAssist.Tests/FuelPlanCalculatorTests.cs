@@ -128,4 +128,69 @@ public class FuelPlanCalculatorTests
         Assert.Equal(21.6, semMargem.FuelNeededLiters!.Value, 2);
         Assert.Equal(24.0, comMargem.FuelNeededLiters!.Value, 2);
     }
+
+    [Fact]
+    public void MemoriaDoCarroPista_UsadaQuandoaindaNaoHaConsumoMedido()
+    {
+        var tracker = new FuelTracker();
+        var snapshot = TestData.Race(fuel: 18.5, lap: 1, lapsRemain: 9);
+
+        var plan = FuelPlanCalculator.Compute(snapshot, tracker, marginLaps: 0.5, memoryPerLap: 2.4, memorySamples: 8);
+
+        Assert.Equal(FuelBasis.Memory, plan.Basis);
+        Assert.Equal(2.4, plan.EffectivePerLap!.Value, 3);
+        Assert.Equal(8, plan.MemorySamples);
+        Assert.Equal(7, plan.AutonomyLaps!.Value);
+        Assert.Equal(FuelVerdict.NotEnough, plan.Verdict);
+    }
+
+    [Fact]
+    public void ConsumoInstantaneo_TemPrioridadeSobreMemoria()
+    {
+        var tracker = new FuelTracker();
+        // 2,4 L por volta de 93 s -> 92,9 L/h
+        var snapshot = TestData.Race(fuel: 18.5, lap: 1, lapsRemain: 9) with { FuelUsePerHour = 2.4 / 93.0 * 3600.0, LapBestSec = 93.0 };
+
+        var plan = FuelPlanCalculator.Compute(snapshot, tracker, marginLaps: 0.5, memoryPerLap: 3.0);
+
+        Assert.Equal(FuelBasis.InstantRate, plan.Basis);
+        Assert.Equal(2.4, plan.EffectivePerLap!.Value, 2);
+        Assert.Equal(FuelVerdict.NotEnough, plan.Verdict);
+    }
+
+    [Fact]
+    public void ConsumoMedido_TemPrioridadeSobreInstantaneoEMemoria()
+    {
+        var (snapshot, tracker) = Build(fuel: 18.5, lapsRemain: 9);
+        var withInstant = snapshot with { FuelUsePerHour = 200, LapBestSec = 93 };
+
+        var plan = FuelPlanCalculator.Compute(withInstant, tracker, marginLaps: 0.5, memoryPerLap: 4.0);
+
+        Assert.Equal(FuelBasis.Measured, plan.Basis);
+        Assert.Equal(2.4, plan.EffectivePerLap!.Value, 3);
+    }
+
+    [Fact]
+    public void SemNenhumaFonte_ContinuaDesconhecido()
+    {
+        var plan = FuelPlanCalculator.Compute(TestData.Race(), new FuelTracker(), marginLaps: 0.5);
+
+        Assert.Equal(FuelBasis.None, plan.Basis);
+        Assert.Null(plan.EffectivePerLap);
+        Assert.Equal(FuelVerdict.Unknown, plan.Verdict);
+    }
+
+    [Fact]
+    public void SessionLapsRemainEx_32767SignificaSemLimite()
+    {
+        var tracker = new FuelTracker();
+        tracker.Observe(30.0, 1, false);
+        tracker.Observe(27.6, 2, false);
+        var unlimited = TestData.Race(fuel: 27.6, lap: 2, lapsRemain: null, lapsTotal: 0) with { SessionLapsRemainEx = 32767, SessionTimeRemainSec = -1 };
+
+        var plan = FuelPlanCalculator.Compute(unlimited, tracker, marginLaps: 0.5);
+
+        Assert.Null(plan.LapsRemaining);
+        Assert.Equal(FuelVerdict.Unknown, plan.Verdict);
+    }
 }

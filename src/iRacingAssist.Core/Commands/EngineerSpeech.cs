@@ -20,9 +20,9 @@ public static class EngineerSpeech
         EngineerIntent.GetLapTimes => LapTimes(state),
         EngineerIntent.GetSessionInfo => SessionInfo(state),
         EngineerIntent.GetPosition => Position(state),
-        EngineerIntent.PitCommandUnsupported => "Ainda não consigo alterar o pit stop. Os comandos de pit entram na próxima etapa do projeto.",
+        EngineerIntent.GetBoxStatus => BoxStatus(state),
         EngineerIntent.VehicleControlUnsupported => "Não tenho comando para faróis ou outros controles do carro: a SDK do iRacing não expõe isso de forma documentada.",
-        EngineerIntent.Help => "Você pode perguntar: quanto combustível tenho, quantas voltas consigo fazer, se dá para terminar, minha melhor volta, ou minha posição.",
+        EngineerIntent.Help => "Você pode perguntar quanto combustível tem, quantas voltas dá, se dá para terminar, sua melhor volta ou sua posição. E pode falar comandos de box: coloca trinta litros, abastece até o fim, troca os pneus dianteiros, ativa o reparo rápido, limpa o para-brisa, ou limpa tudo.",
         _ => "Não entendi. Experimente perguntar: quanto combustível tenho?",
     };
 
@@ -45,7 +45,14 @@ public static class EngineerSpeech
             return "Ainda não tenho voltas suficientes para calcular a autonomia.";
         }
 
-        var text = $"Pelo consumo médio de {RaceFormat.Liters(s.Fuel.MedianPerLap.Value)}, o combustível dá para mais {s.Fuel.AutonomyLaps.Value.ToString("0", PtBr)} voltas.";
+        var consumption = s.Fuel.EffectivePerLap ?? s.Fuel.MedianPerLap.Value;
+        var basisText = s.Fuel.Basis switch
+        {
+            FuelBasis.Memory => $"Pelo consumo guardado deste carro nesta pista ({RaceFormat.Liters(consumption, "0.00")} por volta)",
+            FuelBasis.InstantRate => $"Pelo consumo instantâneo ({RaceFormat.Liters(consumption, "0.00")} por volta)",
+            _ => $"Pelo consumo médio de {RaceFormat.Liters(consumption)}",
+        };
+        var text = $"{basisText}, o combustível dá para mais {s.Fuel.AutonomyLaps.Value.ToString("0", PtBr)} voltas.";
 
         if (s.Fuel.LapsRemaining is { } lapsLeft)
         {
@@ -131,6 +138,17 @@ public static class EngineerSpeech
         }
 
         return text;
+    }
+
+    private static string BoxStatus(RaceEngineerState s)
+    {
+        var t = s.Telemetry;
+        if (t.Mode == SourceMode.Disconnected) return "Sem conexão com o iRacing: não sei o que está marcado no box.";
+
+        var summary = PitServiceFlags.Describe(t.PitSvcFlags, t.PitSvcFuelLiters);
+        return summary == "Nada marcado"
+            ? "Nada marcado no box para o próximo pit stop."
+            : $"Está marcado no box: {summary}.";
     }
 
     private static string Position(RaceEngineerState s)

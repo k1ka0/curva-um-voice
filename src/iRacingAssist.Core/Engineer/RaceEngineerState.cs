@@ -14,11 +14,15 @@ public sealed class RaceEngineerService
 {
     private readonly FuelTracker _fuelTracker;
     private readonly double _marginLaps;
+    private readonly FuelMemoryStore? _memory;
+    private string _sessionKey = "";
+    private DateTime _lastMemorySave = DateTime.MinValue;
 
-    public RaceEngineerService(FuelTracker? fuelTracker = null, double marginLaps = 0.5)
+    public RaceEngineerService(FuelTracker? fuelTracker = null, double marginLaps = 0.5, FuelMemoryStore? memory = null)
     {
         _fuelTracker = fuelTracker ?? new FuelTracker();
         _marginLaps = Math.Max(0, marginLaps);
+        _memory = memory;
         State = new RaceEngineerState();
     }
 
@@ -26,11 +30,32 @@ public sealed class RaceEngineerService
 
     public RaceEngineerState Process(TelemetrySnapshot snapshot)
     {
-        _fuelTracker.Observe(snapshot);
+        var key = FuelMemoryStore.KeyFor(snapshot.CarName, snapshot.TrackName);
+        if (key != _sessionKey)
+        {
+            // trocou de carro/pista/sessao: consumo medido recomeca, memoria do combo continua valendo
+            _fuelTracker.Reset();
+            _sessionKey = key;
+        }
+
+        var sample = _fuelTracker.Observe(snapshot);
+        if (sample is { } used && key.Length > 0 && _memory is not null)
+        {
+            _memory.AddSample(key, used);
+            if ((DateTime.UtcNow - _lastMemorySave).TotalSeconds > 20)
+            {
+                _memory.Save();
+                _lastMemorySave = DateTime.UtcNow;
+            }
+        }
+
+        var memoryAvg = _memory?.AveragePerLap(key);
+        var memoryCount = _memory?.Count(key) ?? 0;
+
         State = new RaceEngineerState
         {
             Telemetry = snapshot,
-            Fuel = FuelPlanCalculator.Compute(snapshot, _fuelTracker, _marginLaps),
+            Fuel = FuelPlanCalculator.Compute(snapshot, _fuelTracker, _marginLaps, memoryAvg, memoryCount),
         };
         return State;
     }
@@ -40,4 +65,6 @@ public sealed class RaceEngineerService
         _fuelTracker.Reset();
         State = new RaceEngineerState();
     }
+
+    public void FlushMemory() => _memory?.Save();
 }

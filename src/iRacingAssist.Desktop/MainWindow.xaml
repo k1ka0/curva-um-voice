@@ -126,6 +126,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <TextBlock Text="ESTRATÉGIA" Style="{StaticResource Rotulo}"/>
                     <Border Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource FaixaVeredito}" Padding="12,10">
@@ -169,6 +170,22 @@
                             <TextBlock Text="{Binding LapTimesText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Grid>
+
+                    <Border Grid.Row="3" Margin="0,10,0,0" Style="{StaticResource FaixaBox}" Padding="10,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="BOX MARCADO" Style="{StaticResource Rotulo}"/>
+                                <TextBlock Text="{Binding BoxSummaryText}" FontSize="13.5" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding BoxStateText}" Style="{StaticResource BoxStateText}"
+                                       FontSize="11.5" MaxWidth="260" TextWrapping="Wrap" TextAlignment="Right"
+                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                    </Border>
                 </Grid>
             </Border>
 
@@ -227,7 +244,7 @@
 
         <!-- Rodape -->
         <Grid Grid.Row="3" Margin="0,12,0,0">
-            <TextBlock Text="Local · offline · não injeta DLL no simulador · não controla direção, freio ou acelerador · comandos de pit na próxima etapa"
+            <TextBlock Text="Local · offline · não injeta DLL · não controla direção, freio ou acelerador · comandos de box e chat pelo broadcast oficial, confirmados pela telemetria"
                        FontSize="11.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,160,0"/>
             <Button HorizontalAlignment="Right" Content="{Binding DemoButtonText}" Command="{Binding DemoCommand}" Padding="12,6" FontSize="12"/>
         </Grid>

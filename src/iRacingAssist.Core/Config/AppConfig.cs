@@ -9,6 +9,8 @@ public sealed class AppConfig
     public int SpeechRate { get; set; } = 0;
     public string VoiceName { get; set; } = "";
     public string ActiveListenKey { get; set; } = "Ctrl+Shift+E";
+    public bool RadioEffect { get; set; } = true;
+    public bool RadioBeeps { get; set; } = true;
     public bool StartInDemo { get; set; }
     public int ListenSeconds { get; set; } = 6;
 

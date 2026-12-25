@@ -23,17 +23,18 @@ public sealed class FuelTracker
 
     public IReadOnlyList<double> Samples => _samples;
 
-    public void Observe(TelemetrySnapshot s) => Observe(s.FuelLiters, s.Lap, s.OnPitRoad);
+    /// <summary>Observa o snapshot; devolve o consumo recem-medido (L/volta) quando uma volta limpa fecha.</summary>
+    public double? Observe(TelemetrySnapshot s) => Observe(s.FuelLiters, s.Lap, s.OnPitRoad);
 
-    public void Observe(double? fuelLiters, int? lap, bool onPitRoad)
+    public double? Observe(double? fuelLiters, int? lap, bool onPitRoad)
     {
-        if (fuelLiters is null || lap is null) return;
+        if (fuelLiters is null || lap is null) return null;
 
         if (_lastLap is null)
         {
             _lastLap = lap;
             _fuelAtLapStart = fuelLiters;
-            return;
+            return null;
         }
 
         // Reabasteceu (nivel subiu): a volta corrente nao conta como consumo.
@@ -47,9 +48,10 @@ public sealed class FuelTracker
 
         if (lap.Value == _lastLap.Value)
         {
-            return;
+            return null;
         }
 
+        double? sample = null;
         if (lap.Value > _lastLap.Value && _fuelAtLapStart is not null && !_refueledThisLap)
         {
             var used = _fuelAtLapStart.Value - fuelLiters.Value;
@@ -57,12 +59,14 @@ public sealed class FuelTracker
             {
                 _samples.Add(used);
                 if (_samples.Count > _window) _samples.RemoveAt(0);
+                sample = used;
             }
         }
 
         _lastLap = lap;
         _fuelAtLapStart = fuelLiters;
         _refueledThisLap = onPitRoad;
+        return sample;
     }
 
     public double? LastLapLiters => _samples.Count == 0 ? null : _samples[^1];

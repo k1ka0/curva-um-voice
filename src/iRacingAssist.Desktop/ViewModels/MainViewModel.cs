@@ -27,6 +27,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _dispatcher = Application.Current.Dispatcher;
 
         _host.SnapshotArrived += OnSnapshotArrived;
+        _host.Commands.Changed += OnCommandFeedback;
         _host.Recognizer.Recognized += OnRecognized;
         _host.Recognizer.Failed += OnRecognizerFailed;
 
@@ -84,6 +85,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string MaxUseText { get => _maxUseText; private set => Set(ref _maxUseText, value); }
     private string _samplesText = "0";
     public string SamplesText { get => _samplesText; private set => Set(ref _samplesText, value); }
+
+    // --- Box (comandos de pit) ---
+    private string _boxSummaryText = "Nada marcado";
+    public string BoxSummaryText { get => _boxSummaryText; private set => Set(ref _boxSummaryText, value); }
+    private string _boxStateKey = "idle";
+    public string BoxStateKey { get => _boxStateKey; private set => Set(ref _boxStateKey, value); }
+    private string _boxStateText = "Nenhum comando enviado nesta sessão.";
+    public string BoxStateText { get => _boxStateText; private set => Set(ref _boxStateText, value); }
 
     // --- Sessao ---
     private string _trackName = "—";
@@ -152,7 +161,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             : (s.Mode == SourceMode.Disconnected ? "Sem dados" : "Aguardando consumo medido");
         ConsumptionText = fuel.MedianPerLap is { } median
             ? $"Consumo médio {RaceFormat.Liters(median)} por volta · {fuel.Samples} volta{(fuel.Samples == 1 ? "" : "s")} medida{(fuel.Samples == 1 ? "" : "s")}"
-            : (s.Mode == SourceMode.Disconnected ? "Consumo: sem dados do simulador." : "Consumo: aguardando uma volta completa.");
+            : s.Mode == SourceMode.Disconnected
+                ? "Consumo: sem dados do simulador."
+                : fuel.Basis == FuelBasis.InstantRate && fuel.EffectivePerLap is { } instantLap
+                    ? $"Estimativa de {RaceFormat.Liters(instantLap, "0.00")} por volta pelo consumo instantâneo · aguardando a 1ª volta"
+                    : fuel.Basis == FuelBasis.Memory && fuel.EffectivePerLap is { } memoryLap
+                        ? $"Consumo guardado de {RaceFormat.Liters(memoryLap, "0.00")} por volta (sessões anteriores) · {fuel.MemorySamples} voltas na memória"
+                        : "Consumo: aguardando uma volta completa.";
 
         // Estrategia
         LapsRemainingText = fuel.LapsRemaining is { } remaining ? $"{remaining}" : "—";
@@ -162,6 +177,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SamplesText = fuel.Samples.ToString();
 
         (VerdictKey, VerdictText, VerdictDetail) = DescribeVerdict(fuel, s.Mode);
+
+        _host.Commands.OnSnapshot(s);
+        UpdateBoxState(s);
 
         // Sessao
         TrackName = string.IsNullOrWhiteSpace(s.TrackName) ? "—" : s.TrackName;
@@ -202,23 +220,30 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 : ("off", "Sem leitura de combustível", "Este carro/sessão não expõe FuelLevel.");
         }
 
-        if (fuel.Samples == 0)
+        if (fuel.Basis == FuelBasis.None)
         {
-            return ("idle", "Aguardando a primeira volta", "O consumo por volta aparece após cruzar a linha.");
+            return ("idle", "Aguardando dados de consumo", "O consumo por volta aparece ao cruzar a linha, ou pela memória deste carro nesta pista.");
         }
+
+        var basisNote = fuel.Basis switch
+        {
+            FuelBasis.Memory => "Base: consumo guardado deste carro nesta pista. ",
+            FuelBasis.InstantRate => "Base: consumo instantâneo, confirme após a primeira volta. ",
+            _ => "",
+        };
 
         switch (fuel.Verdict)
         {
             case FuelVerdict.Enough:
             {
                 var spare = (fuel.FuelLiters ?? 0) - (fuel.FuelNeededLiters ?? 0);
-                return ("ok", "Combustível suficiente para terminar", $"Sobra cerca de {RaceFormat.Liters(spare)} além da margem.");
+                return ("ok", "Combustível suficiente para terminar", $"{basisNote}Sobra cerca de {RaceFormat.Liters(spare)} além da margem.");
             }
             case FuelVerdict.Marginal:
-                return ("warn", "No limite: dá para terminar, sem margem", "Recomendo planejar um pit stop.");
+                return ("warn", "No limite: dá para terminar, sem margem", $"{basisNote}Recomendo planejar um pit stop.");
             case FuelVerdict.NotEnough:
                 return ("bad", $"Vai faltar {RaceFormat.Liters(fuel.FuelShortfallLiters ?? 0)}",
-                    "Planeje abastecimento no próximo pit stop.");
+                    $"{basisNote}Planeje abastecimento no próximo pit stop.");
             default:
             {
                 if (fuel.LapsRemaining is null)
@@ -230,6 +255,47 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 return ("idle", "Sem dados suficientes para a estratégia", "Faltam voltas ou informações da sessão.");
             }
         }
+    }
+
+    // --- Box ---
+
+    private void UpdateBoxState(TelemetrySnapshot s)
+    {
+        BoxSummaryText = s.Mode == SourceMode.Disconnected ? "—" : PitServiceFlags.Describe(s.PitSvcFlags, s.PitSvcFuelLiters);
+
+        if (s.Mode == SourceMode.IRacing && _host.IsElevationBlocked())
+        {
+            BoxStateKey = "bad";
+            BoxStateText = "O iRacing está como administrador: abra este app como administrador, senão o Windows bloqueia os comandos.";
+            return;
+        }
+
+        var last = _host.Commands.Last;
+        (BoxStateKey, BoxStateText) = last.State switch
+        {
+            CommandState.Confirmed => ("ok", "Confirmado pelo simulador."),
+            CommandState.Sent when last.Detail.Contains("sem confirmação", StringComparison.Ordinal) => ("idle", "Enviado — sem confirmação pela telemetria."),
+            CommandState.Sent => ("warn", "Enviado — aguardando confirmação do simulador…"),
+            CommandState.NotConfirmed => ("bad", "Sem confirmação do simulador — confira o painel de pit do iRacing."),
+            CommandState.Rejected => ("bad", "Último comando recusado: " + Shorten(last.Message)),
+            _ => ("idle", "Nenhum comando enviado nesta sessão."),
+        };
+    }
+
+    private static string Shorten(string text) => text.Length <= 70 ? text : text[..67] + "…";
+
+    private void OnCommandFeedback(CommandFeedback feedback)
+    {
+        _dispatcher.BeginInvoke(() =>
+        {
+            if (feedback.State is CommandState.Confirmed or CommandState.NotConfirmed)
+            {
+                LastAnswerText = feedback.Message;
+                _host.Synth.Speak(feedback.Message);
+            }
+
+            UpdateBoxState(_state.Telemetry);
+        });
     }
 
     // --- Voz ---
@@ -329,6 +395,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _listenTimer.Stop();
         _host.SnapshotArrived -= OnSnapshotArrived;
+        _host.Commands.Changed -= OnCommandFeedback;
         _host.Recognizer.Recognized -= OnRecognized;
         _host.Recognizer.Failed -= OnRecognizerFailed;
     }

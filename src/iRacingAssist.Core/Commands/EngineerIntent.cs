@@ -10,10 +10,14 @@ public enum EngineerIntent
     GetLapTimes,
     GetSessionInfo,
     GetPosition,
+    GetBoxStatus,
     Help,
 
-    /// <summary>Reconhecido, mas ainda nao implementado nesta etapa do projeto.</summary>
-    PitCommandUnsupported,
+    /// <summary>Comando de box resolvido por CarCommandParser e entregue ao dispatcher.</summary>
+    CarCommand,
+
+    /// <summary>Mensagem de chat (atalho AutoChatStr) resolvida pela biblioteca de macros.</summary>
+    ChatCommand,
 
     /// <summary>Nao existe comando documentado na SDK (farol, limpador...).</summary>
     VehicleControlUnsupported,

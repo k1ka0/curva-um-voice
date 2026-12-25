@@ -15,15 +15,15 @@ public static class IntentParser
     private static readonly (EngineerIntent Intent, string[] Any)[] Rules =
     {
         (EngineerIntent.Help, new[] { "ajuda", "o que voce faz", "o que voce sabe", "quais comandos", "comandos" }),
-        (EngineerIntent.CanFinishRace, new[] { "consigo terminar", "da para terminar", "da pra terminar", "vou terminar", "termino a corrida", "consigo chegar no fim", "da para chegar no fim", "preciso abastecer", "preciso parar", "tenho que parar", "vou precisar abastecer" }),
-        (EngineerIntent.GetFuelToEnd, new[] { "quanto falta de combustivel", "quanto preciso", "quanto vou precisar", "quanto de combustivel para terminar", "quanto falta para o fim", "combustivel para terminar", "quanto colocar", "quanto por no tanque", "quanto adicionar", "quanto devo adicionar" }),
+        (EngineerIntent.CanFinishRace, new[] { "consigo terminar", "da para terminar", "da pra terminar", "vou terminar", "termino a corrida", "consigo chegar no fim", "da para chegar no fim", "preciso abastecer", "preciso parar", "tenho que parar", "vou precisar abastecer", "vou ter que parar", "preciso parar no box", "vou precisar parar" }),
+        (EngineerIntent.GetFuelToEnd, new[] { "quanto falta de combustivel", "quanto preciso", "quanto vou precisar", "quanto de combustivel para terminar", "quanto falta para o fim", "combustivel para terminar", "quanto colocar", "quanto por no tanque", "quanto adicionar", "quanto devo adicionar", "quanto economizar" }),
         (EngineerIntent.GetAutonomy, new[] { "quantas voltas", "autonomia", "da para fazer quantas", "da pra fazer quantas", "quantas voltas consigo", "quantas voltas da", "ate onde eu vou", "quanto ainda ando" }),
         (EngineerIntent.GetLapTimes, new[] { "melhor volta", "ultima volta", "meu tempo", "tempo da volta", "meu melhor tempo", "qual o tempo", "quanto foi a volta", "volta rapida" }),
         (EngineerIntent.GetPosition, new[] { "minha posicao", "qual posicao", "em que posicao", "em qual posicao", "qual minha colocacao", "colocacao" }),
+        (EngineerIntent.GetBoxStatus, new[] { "o que esta marcado", "o que tem no box", "o que eu marquei", "box marcado", "quais servicos", "que servicos", "tem no box", "marcado no box", "o que esta no box", "o que ta marcado" }),
         (EngineerIntent.GetSessionInfo, new[] { "que sessao", "qual sessao", "tipo de sessao", "qual circuito", "que circuito", "qual pista", "que pista", "que carro", "qual carro", "sessao atual", "que volta" }),
-        (EngineerIntent.PitCommandUnsupported, new[] { "no proximo pit", "no pit", "box", "pneu", "pneus", "coloca ", "bota ", "poe ", "abastec", "reparo", "troca ", "trocar", "remove o", "adicionar", "adiciona" }),
-        (EngineerIntent.VehicleControlUnsupported, new[] { "farol", "farois", "limpador", "para brisa", "parabrisa", "pisca" }),
-        (EngineerIntent.GetFuelLevel, new[] { "combustivel", "gasolina", "quantos litros", "quantos litros tenho", "nivel de combustivel", "litros", "tanque" }),
+        (EngineerIntent.VehicleControlUnsupported, new[] { "farol", "farois", "limpador", "pisca" }),
+        (EngineerIntent.GetFuelLevel, new[] { "combustivel", "gasolina", "quantos litros", "nivel de combustivel", "no tanque" }),
     };
 
     public static EngineerIntent Parse(string? text)

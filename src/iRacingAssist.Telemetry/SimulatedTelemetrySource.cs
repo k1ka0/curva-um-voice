@@ -1,21 +1,30 @@
+using iRacingAssist.Core.Commands;
 using iRacingAssist.Core.Telemetry;
 
 namespace iRacingAssist.Telemetry;
 
 /// <summary>
 /// Fonte de demonstracao: gera uma corrida plausivel (Interlagos, 12 voltas,
-/// 2,4 L por volta) sem o iRacing aberto. SEMPRE marcada como DEMO na interface.
+/// 2,4 L por volta) sem o iRacing aberto, e aceita comandos de box num estado interno
+/// (assim a confirmacao por PitSvFlags/PitSvFuel funciona tambem no modo demo).
+/// SEMPRE marcada como DEMO na interface.
 /// </summary>
-public sealed class SimulatedTelemetrySource : ITelemetrySource
+public sealed class SimulatedTelemetrySource : ITelemetrySource, ICarCommandSender
 {
     private readonly Func<DateTime> _clock;
     private readonly DateTime _start;
+
+    private int _pitFlags;
+    private double _pitFuel;
+    private int _tireCompound;
+    private readonly object _pitSync = new();
 
     public const double LapSeconds = 93.0;
     public const double FuelPerLap = 2.4;
     public const double StartFuelLiters = 28.0;
     public const int TotalLaps = 12;
     public const double TrackLengthKm = 4.309;
+    public const double TankLiters = 46.0;
 
     public SimulatedTelemetrySource(double timeScale = 1.0) : this(() => DateTime.UtcNow, timeScale)
     {
@@ -31,6 +40,7 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource
 
     public double TimeScale { get; }
     public SourceMode Mode => SourceMode.Demo;
+    public bool IsDemo => true;
 
     public TelemetrySnapshot Read()
     {
@@ -61,6 +71,14 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource
         var bestLap = Math.Min(lastLap, 92.901);
         var sessionTimeRemain = TotalLaps * LapSeconds - raceSeconds;
 
+        int flags;
+        double pitFuel;
+        lock (_pitSync)
+        {
+            flags = _pitFlags;
+            pitFuel = _pitFuel;
+        }
+
         return new TelemetrySnapshot
         {
             Mode = SourceMode.Demo,
@@ -75,7 +93,9 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource
             Throttle = throttle,
             Brake = brake,
             FuelLiters = fuel,
-            FuelPct = fuel / 46.0,
+            FuelPct = fuel / TankLiters,
+            FuelUsePerHour = FuelPerLap / LapSeconds * 3600.0,
+            FuelTankMaxLiters = TankLiters,
             TrackTempC = 34.0,
             AirTempC = 27.0,
             Lap = lap,
@@ -89,14 +109,76 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource
             SessionTimeSec = raceSeconds,
             SessionTimeRemainSec = sessionTimeRemain,
             SessionLapsRemain = TotalLaps - lap + 1,
+            SessionLapsRemainEx = TotalLaps - lap + 1,
             SessionLapsTotal = TotalLaps,
             OnTrack = true,
             OnPitRoad = false,
             InGarage = false,
             Flags = FlagNames.Green,
-            PitSvcFlags = 0,
-            PitSvcFuelLiters = 0,
+            PitSvcFlags = flags,
+            PitSvcFuelLiters = pitFuel,
+            FastRepairAvailable = 1,
+            TireCompound = _tireCompound,
+            EngineWarnings = 0,
             TrackLengthKm = TrackLengthKm,
         };
     }
+
+    // --- ICarCommandSender: o "simulador" interno aplica o comando no estado que o Read() devolve ---
+
+    public bool SendPitCommand(CarCommandKind kind, int value)
+    {
+        lock (_pitSync)
+        {
+            switch (kind)
+            {
+                case CarCommandKind.Clear:
+                    _pitFlags = 0;
+                    _pitFuel = 0;
+                    break;
+                case CarCommandKind.Windshield:
+                    _pitFlags |= PitServiceFlags.Windshield;
+                    break;
+                case CarCommandKind.ClearWindshield:
+                    _pitFlags &= ~PitServiceFlags.Windshield;
+                    break;
+                case CarCommandKind.Fuel:
+                    _pitFlags |= PitServiceFlags.Fuel;
+                    _pitFuel = value;
+                    break;
+                case CarCommandKind.ClearFuel:
+                    _pitFlags &= ~PitServiceFlags.Fuel;
+                    _pitFuel = 0;
+                    break;
+                case CarCommandKind.LeftFront:
+                    _pitFlags |= PitServiceFlags.LeftFront;
+                    break;
+                case CarCommandKind.RightFront:
+                    _pitFlags |= PitServiceFlags.RightFront;
+                    break;
+                case CarCommandKind.LeftRear:
+                    _pitFlags |= PitServiceFlags.LeftRear;
+                    break;
+                case CarCommandKind.RightRear:
+                    _pitFlags |= PitServiceFlags.RightRear;
+                    break;
+                case CarCommandKind.ClearTires:
+                    _pitFlags &= ~PitServiceFlags.TiresMask;
+                    break;
+                case CarCommandKind.FastRepair:
+                    _pitFlags |= PitServiceFlags.FastRepair;
+                    break;
+                case CarCommandKind.ClearFastRepair:
+                    _pitFlags &= ~PitServiceFlags.FastRepair;
+                    break;
+                case CarCommandKind.TireCompound:
+                    _tireCompound = value;
+                    break;
+            }
+        }
+
+        return true;
+    }
+
+    public bool SendChatMacro(int zeroBasedSlot) => zeroBasedSlot is >= 0 and < 15;
 }
