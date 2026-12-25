@@ -2,7 +2,7 @@
 
 Engenheiro de corrida local para Windows, por voz, em português: lê a telemetria do iRacing pela SDK oficial (memória compartilhada, somente leitura), calcula estratégia de combustível, fala por rádio, executa comandos de box/chat pelo broadcast oficial (confirmando pela telemetria), alerta, guarda histórico de voltas e analisa pilotagem. **Compatível com o iRacing®** (marca de terceiros, usada apenas para indicar compatibilidade).
 
-Estado atual: **v1.0** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador) — ver `docs/pendencias.md`.
+Estado atual: **v1.1** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 tela de Configuração) — ver `docs/pendencias.md`.
 
 ## O que funciona
 
@@ -45,6 +45,16 @@ No modo demo o simulador interno também aceita os comandos de box, então o cic
 - Produto: **Curva Um Voice** (executável `CurvaUmVoice.exe`, versão 1.0.0).
 - Dados em `%LOCALAPPDATA%\CurvaUmVoice` (`configuracoes.json`, `history.db`, `memoria_combustivel.json`, `models\\`, `relatorios\\`, `logs\\`).
 - Na primeira execução o app **copia** o que existia em `%LOCALAPPDATA%\iRacingAssistAI` (config, memória, histórico, modelo Whisper, relatórios) sem apagar o original.
+
+### Configuração
+
+Botão **Configuração** no rodapé: tudo o que o usuário pode mudar fica numa tela só (janela modal, aplica no **Salvar**, sem reiniciar):
+
+- **Voz e microfone**: microfone, saída, voz SAPI, volume, velocidade da fala, efeito de rádio, bips, janela de escuta (s), PTT (Definir/Limpar — aplica na hora), modelo Whisper (troca em runtime se o reconhecedor for Whisper).
+- **Estratégia e dados**: margem de combustível, histórico ligado/desligado, abrir pasta de dados/logs, gerar diagnóstico.
+- **IA local ou externa**: ligar/desligar, provedor (OpenAI-compatível ou Ollama), endpoint, modelo (opcional), chave de API (opcional, mascarada), timeout (ms) e **Testar conexão** (mostra o modelo, a latência e a resposta a um "ok").
+- Endpoints: local `http://localhost:8081/v1`; **outro PC na rede** `http://192.168.0.50:8081/v1` (llama-server com `--host 0.0.0.0`, porta liberada no firewall, `LlmTimeoutMs` 30000); externo `https://api.groq.com/openai/v1` / `https://openrouter.ai/api/v1` etc. (com chave). Em provedor externo a frase e o resumo da telemetria saem deste computador — a tela avisa.
+- Com chave, o cliente manda `Authorization: Bearer`; `chat_template_kwargs` só vai para endpoint local/LAN (e é reenviado sem ele se o servidor responder 400).
 
 ### Modo compacto, diagnóstico e gráfico
 

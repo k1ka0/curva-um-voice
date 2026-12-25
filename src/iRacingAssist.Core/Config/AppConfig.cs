@@ -33,6 +33,9 @@ public sealed class AppConfig
     /// <summary>Vazio = usa o primeiro modelo que o servidor anunciar.</summary>
     public string LlmModel { get; set; } = "";
 
+    /// <summary>Chave de API para provedores externos (vai como Authorization: Bearer). Vazio = sem chave (local/LAN).</summary>
+    public string LlmApiKey { get; set; } = "";
+
     public int LlmTimeoutMs { get; set; } = 4000;
 
     /// <summary>Grava voltas e perfis no SQLite (%LOCALAPPDATA%\iRacingAssistAI\history.db).</summary>

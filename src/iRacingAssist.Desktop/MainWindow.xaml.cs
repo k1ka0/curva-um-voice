@@ -10,9 +10,11 @@ namespace iRacingAssist.Desktop;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm;
+    private readonly AppHost _hostRef;
 
     public MainWindow(AppHost host)
     {
+        _hostRef = host;
         InitializeComponent();
         _vm = new MainViewModel(host);
         DataContext = _vm;
@@ -41,6 +43,13 @@ public partial class MainWindow : Window
         ResizeMode = _vm.WindowResizeMode;
         Width = _vm.WindowWidth;
         Height = _vm.WindowHeight;
+    }
+
+    private void Configuracao_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new SettingsWindow(_hostRef) { Owner = this };
+        window.ShowDialog();
+        _vm.RefreshFromHost();
     }
 
     private void QuestionBox_KeyDown(object sender, KeyEventArgs e)

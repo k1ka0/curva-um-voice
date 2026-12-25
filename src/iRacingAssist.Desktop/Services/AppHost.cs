@@ -19,7 +19,7 @@ public sealed class AppHost : IDisposable
 {
     private readonly ILogger _logger;
     private readonly SwitchableSender _sender = new();
-    private readonly LapHistoryStore? _history;
+    private LapHistoryStore? _history;
     private LlmOptions? _llmOptions;
     private LapRecorder _recorder = new();
     private long? _historySessionId;
@@ -63,30 +63,8 @@ public sealed class AppHost : IDisposable
         Commands = new PitCommandDispatcher(_sender, () => Engineer.State, () => _macros);
         Router = new CommandRouter(Engineer, Commands);
 
-        if (Config.LlmEnabled)
-        {
-            var provider = string.Equals(Config.LlmProvider, "ollama", StringComparison.OrdinalIgnoreCase)
-                ? LlmProvider.Ollama
-                : LlmProvider.OpenAiCompatible;
-            _llmOptions = new LlmOptions
-            {
-                Provider = provider,
-                Endpoint = string.IsNullOrWhiteSpace(Config.LlmEndpoint) ? "http://localhost:8081/v1" : Config.LlmEndpoint,
-                Model = Config.LlmModel ?? "",
-                TimeoutMs = Math.Clamp(Config.LlmTimeoutMs, 500, 60000),
-            };
-            ILlmClient client = provider == LlmProvider.Ollama
-                ? new OllamaLlmClient(_llmOptions)
-                : new OpenAiCompatibleLlmClient(_llmOptions);
-            Ai = new AiAssistant(Router, client, message => _logger.Information("IA: {Message}", message), _llmOptions.MaxActions);
-        }
+        ApplyLlm();
 
-        AiStatusShort = Config.LlmEnabled
-            ? $"IA local: {(_llmOptions!.Model.Length > 0 ? _llmOptions.Model : "modelo do servidor")} ({_llmOptions.Endpoint})"
-            : "IA local: desligada";
-        AiStatusText = Config.LlmEnabled
-            ? $"IA ativa · provedor {_llmOptions!.Provider} · {_llmOptions.Endpoint} · modelo {(_llmOptions.Model.Length > 0 ? _llmOptions.Model : "(primeiro do servidor)")} · timeout {_llmOptions.TimeoutMs} ms"
-            : "IA local desligada. Para ativar: \"LlmEnabled\": true no configuracoes.json (LlmEndpoint/LlmProvider/LlmModel).";
         Synth = new WindowsSynthesizer(Config.VoiceName, Config.SpeechVolume, Config.SpeechRate)
         {
             RadioEffectEnabled = Config.RadioEffect,
@@ -150,9 +128,12 @@ public sealed class AppHost : IDisposable
     public bool IsDemoMode => _isDemo;
 
     /// <summary>Assistente hibrido (deterministico primeiro, IA local como reserva). Null quando LlmEnabled=false.</summary>
-    public AiAssistant? Ai { get; }
-    public string AiStatusShort { get; } = "IA local: desligada";
-    public string AiStatusText { get; } = "";
+    public AiAssistant? Ai { get; private set; }
+    public string AiStatusShort { get; private set; } = "IA local: desligada";
+    public string AiStatusText { get; private set; } = "";
+
+    /// <summary>Disparado quando a Configuracao e aplicada em runtime (a janela principal atualiza os textos).</summary>
+    public event Action? ConfigChanged;
     public ISpeechSynthesizer Synth { get; }
     public ISpeechRecognizer Recognizer { get; }
     public ILogger Logger => _logger;
@@ -212,6 +193,143 @@ public sealed class AppHost : IDisposable
         }
 
         return 0;
+    }
+
+    /// <summary>
+    /// Aplica uma configuracao vinda da tela de Configuracao: salva o json e reaplica o que da
+    /// para mudar em runtime (voz, radio, margem, historico, modelo Whisper, IA). Dispositivos vem por SetDevices.
+    /// </summary>
+    public void ApplyConfig(AppConfig updated)
+    {
+        Config.MarginLaps = Math.Max(0, Math.Round(updated.MarginLaps, 2));
+        Config.SpeechVolume = Math.Clamp(updated.SpeechVolume, 0, 100);
+        Config.SpeechRate = Math.Clamp(updated.SpeechRate, -10, 10);
+        var voiceChanged = !string.Equals(Config.VoiceName ?? "", updated.VoiceName ?? "", StringComparison.OrdinalIgnoreCase);
+        Config.VoiceName = updated.VoiceName ?? "";
+        Config.RadioEffect = updated.RadioEffect;
+        Config.RadioBeeps = updated.RadioBeeps;
+        Config.ListenSeconds = Math.Clamp(updated.ListenSeconds, 3, 60);
+        Config.HistoryEnabled = updated.HistoryEnabled;
+        Config.WhisperModel = updated.WhisperModel ?? "";
+        Config.LlmEnabled = updated.LlmEnabled;
+        Config.LlmProvider = string.Equals(updated.LlmProvider, "ollama", StringComparison.OrdinalIgnoreCase) ? "ollama" : "openai";
+        Config.LlmEndpoint = (updated.LlmEndpoint ?? "").Trim();
+        Config.LlmModel = (updated.LlmModel ?? "").Trim();
+        Config.LlmApiKey = (updated.LlmApiKey ?? "").Trim();
+        Config.LlmTimeoutMs = Math.Clamp(updated.LlmTimeoutMs, 500, 60000);
+        Config.Save();
+
+        Synth.Volume = Config.SpeechVolume;
+        Synth.Rate = Config.SpeechRate;
+        Synth.RadioEffectEnabled = Config.RadioEffect;
+        Synth.BeepsEnabled = Config.RadioBeeps;
+        if (voiceChanged && Config.VoiceName.Length > 0)
+        {
+            Synth.TrySelectVoice(Config.VoiceName);
+        }
+
+        Engineer.MarginLaps = Config.MarginLaps;
+        EnsureHistory();
+        SwitchWhisperModelIfNeeded();
+        ApplyLlm();
+        _logger.Information("Configuração aplicada: margem={Margin} volume={Volume} radio={Radio} bips={Beeps} escuta={Listen}s historico={History} IA={Llm}",
+            Config.MarginLaps, Config.SpeechVolume, Config.RadioEffect, Config.RadioBeeps, Config.ListenSeconds, Config.HistoryEnabled, Config.LlmEnabled);
+        ConfigChanged?.Invoke();
+    }
+
+    /// <summary>Troca microfone e saida pelo nome (tela de Configuracao). Nomes desconhecidos sao ignorados.</summary>
+    public void SetDevices(string? inputName, string? outputName)
+    {
+        if (!string.IsNullOrWhiteSpace(inputName))
+        {
+            var idx = IndexOfDevice(InputDevices, inputName);
+            var device = InputDevices[idx];
+            if (!string.Equals(device.Name, InputDeviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                InputDeviceName = device.Name;
+                Config.InputDevice = device.Number == AudioDevices.SystemDefault ? "" : device.Name;
+                if (Recognizer is WhisperRecognizer whisper)
+                {
+                    if (whisper.IsListening) whisper.Stop();
+                    whisper.SetInputDevice(device.Number);
+                }
+
+                _logger.Information("Microfone selecionado: {Name} (numero {Number})", device.Name, device.Number);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(outputName))
+        {
+            var idx = IndexOfDevice(OutputDevices, outputName);
+            var device = OutputDevices[idx];
+            if (!string.Equals(device.Name, OutputDeviceName, StringComparison.OrdinalIgnoreCase))
+            {
+                OutputDeviceName = device.Name;
+                Config.OutputDevice = device.Number == AudioDevices.SystemDefault ? "" : device.Name;
+                Synth.OutputDeviceNumber = device.Number;
+                _logger.Information("Saída de voz selecionada: {Name} (numero {Number})", device.Name, device.Number);
+            }
+        }
+
+        Config.Save();
+    }
+
+    private void EnsureHistory()
+    {
+        if (!Config.HistoryEnabled || _history is not null) return;
+        try
+        {
+            _history = new LapHistoryStore();
+            _logger.Information("Histórico: {Path}", _history.DatabasePath);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Histórico indisponível; seguindo sem gravar voltas");
+        }
+    }
+
+    private void SwitchWhisperModelIfNeeded()
+    {
+        if (Recognizer is not WhisperRecognizer whisper) return;
+        var file = string.IsNullOrWhiteSpace(Config.WhisperModel) ? WhisperRecognizer.DefaultModelFileName : Config.WhisperModel;
+        var path = Path.Combine(WhisperRecognizer.DefaultModelsDirectory, file);
+        if (!whisper.SwitchModel(path, out var error))
+        {
+            _logger.Warning("Não troquei o modelo Whisper: {Error}", error);
+        }
+    }
+
+    /// <summary>(Re)constroi o assistente de IA a partir da configuracao. Sem IA ligada, Ai fica null.</summary>
+    public void ApplyLlm()
+    {
+        if (Config.LlmEnabled)
+        {
+            var provider = string.Equals(Config.LlmProvider, "ollama", StringComparison.OrdinalIgnoreCase)
+                ? LlmProvider.Ollama
+                : LlmProvider.OpenAiCompatible;
+            _llmOptions = new LlmOptions
+            {
+                Provider = provider,
+                Endpoint = string.IsNullOrWhiteSpace(Config.LlmEndpoint) ? "http://localhost:8081/v1" : Config.LlmEndpoint,
+                Model = Config.LlmModel ?? "",
+                ApiKey = Config.LlmApiKey ?? "",
+                TimeoutMs = Math.Clamp(Config.LlmTimeoutMs, 500, 60000),
+            };
+            ILlmClient client = provider == LlmProvider.Ollama
+                ? new OllamaLlmClient(_llmOptions)
+                : new OpenAiCompatibleLlmClient(_llmOptions);
+            Ai = new AiAssistant(Router, client, message => _logger.Information("IA: {Message}", message), _llmOptions.MaxActions);
+            var label = _llmOptions.Model.Length > 0 ? _llmOptions.Model : "modelo do servidor";
+            AiStatusShort = $"IA: {label} ({_llmOptions.Endpoint})";
+            AiStatusText = $"IA ativa · provedor {_llmOptions.Provider} · {_llmOptions.Endpoint} · modelo {label} · timeout {_llmOptions.TimeoutMs} ms";
+        }
+        else
+        {
+            _llmOptions = null;
+            Ai = null;
+            AiStatusShort = "IA local: desligada";
+            AiStatusText = "IA desligada. Ative em Configuração.";
+        }
     }
 
     public event Action<TelemetrySnapshot>? SnapshotArrived;

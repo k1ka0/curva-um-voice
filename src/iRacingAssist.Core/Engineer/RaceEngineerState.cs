@@ -20,7 +20,7 @@ public sealed record RaceEngineerState
 public sealed class RaceEngineerService
 {
     private readonly FuelTracker _fuelTracker;
-    private readonly double _marginLaps;
+    private double _marginLaps;
     private readonly FuelMemoryStore? _memory;
     private string _sessionKey = "";
     private DateTime _lastMemorySave = DateTime.MinValue;
@@ -34,6 +34,13 @@ public sealed class RaceEngineerService
     }
 
     public RaceEngineerState State { get; private set; }
+
+    /// <summary>Margem de seguranca em voltas (pode ser alterada em runtime pela tela de Configuracao).</summary>
+    public double MarginLaps
+    {
+        get => _marginLaps;
+        set => _marginLaps = Math.Max(0, value);
+    }
 
     public RaceEngineerState Process(TelemetrySnapshot snapshot, IReadOnlyList<LapRecord>? laps = null, LapHistorySummary? history = null)
     {

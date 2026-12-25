@@ -24,7 +24,7 @@ public sealed class WhisperRecognizer : ISpeechRecognizer
         "Pneu de chuva. Pneu seco. Ativa o reparo rápido. Limpa o para-brisa. Limpa tudo. " +
         "Avisa que vou entrar no pit. Vou sair do box. Passa pela esquerda. Passa pela direita. Obrigado. Desculpa. Boa sorte.";
 
-    private readonly WhisperFactory _factory;
+    private WhisperFactory _factory;
     private WhisperProcessor _processor;
     private readonly object _whisperLock = new();
     private readonly VadSegmenter _vad = new(SampleRate, 0.012, 0.008, 650, 250, 15000);
@@ -44,7 +44,7 @@ public sealed class WhisperRecognizer : ISpeechRecognizer
         StatusMessage = "Reconhecimento pronto (Whisper local, pt-BR)";
     }
 
-    public string ModelPath { get; }
+    public string ModelPath { get; private set; }
 
     private void AttachProcessor(WhisperProcessor processor) => _processor = processor;
     public bool IsAvailable { get; }
@@ -88,6 +88,60 @@ public sealed class WhisperRecognizer : ISpeechRecognizer
         catch (Exception ex)
         {
             error = $"falha ao carregar o Whisper: {ex.Message}";
+            return false;
+        }
+    }
+
+    /// <summary>Troca o arquivo do modelo em runtime (tela de Configuracao). Devolve false e mantem o atual se falhar.</summary>
+    public bool SwitchModel(string modelPath, out string error)
+    {
+        error = "";
+        try
+        {
+            if (!File.Exists(modelPath))
+            {
+                error = $"modelo não encontrado em {modelPath}";
+                return false;
+            }
+
+            if (string.Equals(Path.GetFullPath(modelPath), Path.GetFullPath(ModelPath), StringComparison.OrdinalIgnoreCase)) return true;
+            if (IsListening) Stop();
+
+            var factory = WhisperFactory.FromPath(modelPath);
+            var processor = factory.CreateBuilder()
+                .WithLanguage("pt")
+                .WithPrompt(CommandPrompt)
+                .WithNoContext()
+                .WithThreads(Math.Max(2, Math.Min(8, Environment.ProcessorCount - 1)))
+                .WithSegmentEventHandler(segment => _segmentBuffer?.Append(segment.Text))
+                .Build();
+
+            WhisperFactory oldFactory;
+            WhisperProcessor oldProcessor;
+            lock (_whisperLock)
+            {
+                oldFactory = _factory;
+                oldProcessor = _processor;
+                _factory = factory;
+                _processor = processor;
+                ModelPath = modelPath;
+            }
+
+            try
+            {
+                oldProcessor.Dispose();
+                oldFactory.Dispose();
+            }
+            catch (Exception)
+            {
+            }
+
+            Diagnostic?.Invoke($"modelo Whisper trocado para {Path.GetFileName(modelPath)}");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
             return false;
         }
     }

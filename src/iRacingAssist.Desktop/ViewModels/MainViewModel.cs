@@ -75,6 +75,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _host.Ptt.Pressed += OnPttPressed;
         _host.Ptt.Released += OnPttReleased;
+        _host.ConfigChanged += OnHostConfigChanged;
         _host.Ptt.CaptureCompleted += OnPttCaptured;
         _host.Ptt.CaptureCancelled += OnPttCaptureCancelled;
 
@@ -722,6 +723,24 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         });
     }
 
+    private void OnHostConfigChanged()
+    {
+        InputDeviceText = _host.InputDeviceName;
+        OutputDeviceText = _host.OutputDeviceName;
+        AiStatusText = _host.AiStatusShort;
+        RefreshVoiceStatus();
+    }
+
+    /// <summary>Chamado depois que a janela de Configuracao fecha (os dispositivos mudam sem passar pelo ApplyConfig).</summary>
+    public void RefreshFromHost()
+    {
+        InputDeviceText = _host.InputDeviceName;
+        OutputDeviceText = _host.OutputDeviceName;
+        AiStatusText = _host.AiStatusShort;
+        PttText = _host.Ptt.Binding.Display;
+        RefreshVoiceStatus();
+    }
+
     private void OnPttCaptureCancelled()
     {
         _dispatcher.BeginInvoke(() =>
@@ -876,6 +895,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _host.Commands.Changed -= OnCommandFeedback;
         _host.Ptt.Pressed -= OnPttPressed;
         _host.Ptt.Released -= OnPttReleased;
+        _host.ConfigChanged -= OnHostConfigChanged;
         _host.Ptt.CaptureCompleted -= OnPttCaptured;
         _host.Ptt.CaptureCancelled -= OnPttCaptureCancelled;
         _host.Recognizer.Recognized -= OnRecognized;
