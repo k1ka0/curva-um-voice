@@ -3,6 +3,9 @@ namespace iRacingAssist.Voice;
 public interface ISpeechSynthesizer : IDisposable
 {
     bool IsAvailable { get; }
+
+    /// <summary>Alguma fala esta sendo tocada agora.</summary>
+    bool IsSpeaking { get; }
     string ActiveVoiceName { get; }
     string StatusMessage { get; }
     IReadOnlyList<string> PtBrVoices { get; }

@@ -7,6 +7,9 @@ public enum EngineerIntent
     GetAutonomy,
     CanFinishRace,
     GetFuelToEnd,
+
+    /// <summary>Quanto economizar por volta para terminar sem parar.</summary>
+    FuelSaving,
     GetLapTimes,
     GetSessionInfo,
     GetPosition,

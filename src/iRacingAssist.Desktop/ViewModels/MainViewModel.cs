@@ -21,6 +21,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _listeningByPtt;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _listenTimer;
+    private readonly DispatcherTimer _speechTimer;
+    private readonly DispatcherTimer _alertHideTimer;
     private RaceEngineerState _state = new();
 
     public MainViewModel(AppHost host)
@@ -35,6 +37,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _listenTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Max(1, host.Config.ListenSeconds)) };
         _listenTimer.Tick += (_, _) => StopListening("Tempo de escuta encerrado.");
+
+        // fila de alertas do engenheiro (docs/011): verifica 4x por segundo se ja pode falar
+        _speechTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        _speechTimer.Tick += (_, _) => PumpSpeech();
+        _speechTimer.Start();
+
+        _alertHideTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(14) };
+        _alertHideTimer.Tick += (_, _) =>
+        {
+            _alertHideTimer.Stop();
+            AlertVisibility = Visibility.Collapsed;
+        };
 
         AskCommand = new RelayCommand(_ => Ask(QuestionText));
         ListenCommand = new RelayCommand(_ => ToggleListening());
@@ -152,6 +166,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string LastCommandText { get => _lastCommandText; private set => Set(ref _lastCommandText, value); }
     private string _lastAnswerText = "Pergunte algo como: quanto combustível tenho?";
     public string LastAnswerText { get => _lastAnswerText; private set => Set(ref _lastAnswerText, value); }
+    private string _lastAlertText = "";
+    public string LastAlertText { get => _lastAlertText; private set => Set(ref _lastAlertText, value); }
+    private Visibility _alertVisibility = Visibility.Collapsed;
+    public Visibility AlertVisibility { get => _alertVisibility; private set => Set(ref _alertVisibility, value); }
     private string _questionText = "";
     public string QuestionText { get => _questionText; set => Set(ref _questionText, value); }
 
@@ -211,6 +229,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _host.Commands.OnSnapshot(s);
         UpdateBoxState(s);
+
+        foreach (var alert in _host.Alerts.Evaluate(_state, DateTimeOffset.Now))
+        {
+            _host.Logger.Information("Alerta [{Severity}] {Key}: {Text}", alert.Severity, alert.Key, alert.Text);
+            _host.Scheduler.Enqueue(alert.Text, alert.Severity, DateTimeOffset.Now);
+            ShowAlert(alert.Text);
+        }
 
         // Sessao
         TrackName = string.IsNullOrWhiteSpace(s.TrackName) ? "—" : s.TrackName;
@@ -338,9 +363,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             VoiceStatusText = _host.RecognizerEngine == "whisper"
                 ? "Microfone pronto (Whisper local, pt-BR)"
                 : "Microfone pronto (Windows, pt-BR)";
+            var shortcut = _host.Ptt.Binding.Kind == PttKind.None ? "botão Ouvir" : $"PTT: {_host.Ptt.Binding.Display}";
             VoiceDetailText = _host.InputDeviceSelectable
-                ? $"Ouvindo {_host.InputDeviceName}. Ctrl+Shift+E ou botão Ouvir."
-                : "O reconhecedor do Windows usa sempre o microfone padrão. Ctrl+Shift+E ou botão Ouvir.";
+                ? $"Ouvindo {_host.InputDeviceName}. {shortcut}."
+                : $"O reconhecedor do Windows usa sempre o microfone padrão. {shortcut}.";
         }
         else
         {
@@ -394,6 +420,34 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _listenTimer.Start();
         ListeningVisibility = Visibility.Visible;
         VoiceDetailText = "Ouvindo… fale agora.";
+    }
+
+    private void ShowAlert(string text)
+    {
+        LastAlertText = text;
+        AlertVisibility = Visibility.Visible;
+        _alertHideTimer.Stop();
+        _alertHideTimer.Start();
+    }
+
+    /// <summary>Fala o proximo alerta quando o piloto esta em momento tranquilo (ou o alerta e critico).</summary>
+    private void PumpSpeech()
+    {
+        if (_state.Telemetry.Mode == SourceMode.Disconnected) return;
+
+        var t = _state.Telemetry;
+        var driverBusy = (t.Brake ?? 0) > 0.35
+            || Math.Abs(t.LatAccel ?? 0) > 14.0
+            || _host.Recognizer.IsListening
+            || _host.Ptt.IsPressed
+            || _host.Synth.IsSpeaking;
+
+        var message = _host.Scheduler.TryDequeue(DateTimeOffset.Now, driverBusy, _host.Synth.IsSpeaking);
+        if (message is null) return;
+
+        _host.Synth.Speak(message.Text);
+        ShowAlert(message.Text);
+        _host.Logger.Information("Alerta falado [{Severity}]: {Text}", message.Severity, message.Text);
     }
 
     private void StopListening(string message)
@@ -556,6 +610,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _listenTimer.Stop();
+        _speechTimer.Stop();
+        _alertHideTimer.Stop();
         _host.SnapshotArrived -= OnSnapshotArrived;
         _host.Commands.Changed -= OnCommandFeedback;
         _host.Ptt.Pressed -= OnPttPressed;

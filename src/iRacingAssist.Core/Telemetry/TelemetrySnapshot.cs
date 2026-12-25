@@ -44,6 +44,15 @@ public sealed record TelemetrySnapshot
     public double? FuelTankMaxLiters { get; init; }
     public double? TrackTempC { get; init; }
     public double? AirTempC { get; init; }
+    public double? LatAccel { get; init; }
+    public double? LongAccel { get; init; }
+    public double? OilPress { get; init; }
+    public double? WaterTempC { get; init; }
+    public double? OilTempC { get; init; }
+
+    // Clima
+    public int? TrackWetness { get; init; }
+    public double? Precipitation { get; init; }
 
     // Volta e corrida
     public int? Lap { get; init; }

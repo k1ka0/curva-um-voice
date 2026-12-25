@@ -1,4 +1,5 @@
 using System.IO;
+using iRacingAssist.Core.Alerts;
 using iRacingAssist.Core.Commands;
 using iRacingAssist.Core.Config;
 using iRacingAssist.Core.Engineer;
@@ -89,6 +90,8 @@ public sealed class AppHost : IDisposable
     public AppConfig Config { get; }
     public FuelMemoryStore Memory { get; }
     public RaceEngineerService Engineer { get; }
+    public RaceAlertManager Alerts { get; } = new();
+    public SpeechScheduler Scheduler { get; } = new();
     public PitCommandDispatcher Commands { get; }
     public CommandRouter Router { get; }
     public ISpeechSynthesizer Synth { get; }

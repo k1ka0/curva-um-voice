@@ -17,12 +17,13 @@ public static class EngineerSpeech
         EngineerIntent.GetAutonomy => Autonomy(state),
         EngineerIntent.CanFinishRace => CanFinish(state),
         EngineerIntent.GetFuelToEnd => FuelToEnd(state),
+        EngineerIntent.FuelSaving => FuelEconomyPlanner.Compute(state.Fuel).Advice,
         EngineerIntent.GetLapTimes => LapTimes(state),
         EngineerIntent.GetSessionInfo => SessionInfo(state),
         EngineerIntent.GetPosition => Position(state),
         EngineerIntent.GetBoxStatus => BoxStatus(state),
         EngineerIntent.VehicleControlUnsupported => "Não tenho comando para faróis ou outros controles do carro: a SDK do iRacing não expõe isso de forma documentada.",
-        EngineerIntent.Help => "Você pode perguntar quanto combustível tem, quantas voltas dá, se dá para terminar, sua melhor volta ou sua posição. E pode falar comandos de box: coloca trinta litros, abastece até o fim, troca os pneus dianteiros, ativa o reparo rápido, limpa o para-brisa, ou limpa tudo.",
+        EngineerIntent.Help => "Você pode perguntar quanto combustível tem, quantas voltas dá, se dá para terminar, quanto economizar, sua melhor volta ou sua posição. E pode falar comandos de box: coloca trinta litros, abastece até o fim, troca os pneus dianteiros, ativa o reparo rápido, limpa o para-brisa, ou limpa tudo.",
         _ => "Não entendi. Experimente perguntar: quanto combustível tenho?",
     };
 

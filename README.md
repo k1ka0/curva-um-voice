@@ -40,6 +40,20 @@ No modo demo o simulador interno também aceita os comandos de box, então o cic
 - Baixar o modelo do Whisper (se precisar reinstalar):
   `curl -L -o "%LOCALAPPDATA%\iRacingAssistAI\models\ggml-small-q5_1.bin" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin` (~190 MB; `ggml-base-q5_1.bin`, ~57 MB, também funciona se colocado na pasta e ajustado `WhisperModel` em `configuracoes.json`).
 
+### Alertas automáticos
+
+O engenheiro fala por iniciativa própria quando algo relevante acontece (`RaceAlertManager` + `SpeechScheduler`, docs/011):
+
+- **Combustível**: não dá para terminar sem parar; autonomia entrando em 3, 2 e 1 voltas (1 e 0 são críticos); consumo da última volta 15% acima da média.
+- **Bandeiras**: amarela, azul, preta (crítica), vermelha (crítica), quadriculada (crítica), detritos, última volta (bandeira branca ou 1 volta restante).
+- **Motor**: reparo obrigatório (0x80), reparo opcional (0x100), pressão de óleo baixa (crítica), motor apagado (crítica), temperatura de água/óleo, pressão de combustível.
+- **Clima**: pista molhada (TrackWetness ≥ 3), secando, começou/parou de chover.
+- **Posição** (só em corrida): mudança que se mantém por 8 s.
+
+Prioridades: **crítico** fala na hora; **importante** espera o piloto sair de freada/curva (> 35% de freio ou > 1,4 g lateral); **informativo** só fala com tudo calmo e no máximo a cada 10 s. Pausa mínima de 2,5 s entre falas; alerta com mais de 25 s perde a validade. Cada regra dispara na transição (borda) com cooldown próprio — nada repete a cada leitura. O último alerta aparece em faixa âmbar no rodapé por 14 s.
+
+Perguntas novas: **"quanto preciso economizar?"** → plano de economia (leve até 3%, média até 6%, forte até 10%; acima disso recomenda parar no box).
+
 ### Dados locais
 
 - Configuração: `%LOCALAPPDATA%\iRacingAssistAI\configuracoes.json`

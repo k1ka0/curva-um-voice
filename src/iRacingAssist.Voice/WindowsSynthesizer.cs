@@ -76,6 +76,17 @@ public sealed class WindowsSynthesizer : ISpeechSynthesizer
     }
 
     public bool IsAvailable { get; }
+
+    public bool IsSpeaking
+    {
+        get
+        {
+            lock (_queueLock)
+            {
+                return _player is not null || _pending.Count > 0;
+            }
+        }
+    }
     public string ActiveVoiceName => _activeVoice;
     public string StatusMessage => _status;
     public IReadOnlyList<string> PtBrVoices { get; }

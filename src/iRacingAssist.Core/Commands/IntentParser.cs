@@ -16,6 +16,7 @@ public static class IntentParser
     {
         (EngineerIntent.Help, new[] { "ajuda", "o que voce faz", "o que voce sabe", "quais comandos", "comandos" }),
         (EngineerIntent.CanFinishRace, new[] { "consigo terminar", "da para terminar", "da pra terminar", "vou terminar", "termino a corrida", "consigo chegar no fim", "da para chegar no fim", "preciso abastecer", "preciso parar", "tenho que parar", "vou precisar abastecer", "vou ter que parar", "preciso parar no box", "vou precisar parar" }),
+        (EngineerIntent.FuelSaving, new[] { "economizar", "economia", "economizo", "poupando", "poupar", "poupo" }),
         (EngineerIntent.GetFuelToEnd, new[] { "quanto falta de combustivel", "quanto preciso", "quanto vou precisar", "quanto de combustivel para terminar", "quanto falta para o fim", "combustivel para terminar", "quanto colocar", "quanto por no tanque", "quanto adicionar", "quanto devo adicionar", "quanto economizar" }),
         (EngineerIntent.GetAutonomy, new[] { "quantas voltas", "autonomia", "da para fazer quantas", "da pra fazer quantas", "quantas voltas consigo", "quantas voltas da", "ate onde eu vou", "quanto ainda ando" }),
         (EngineerIntent.GetLapTimes, new[] { "melhor volta", "ultima volta", "meu tempo", "tempo da volta", "meu melhor tempo", "qual o tempo", "quanto foi a volta", "volta rapida" }),
