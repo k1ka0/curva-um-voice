@@ -1,0 +1,109 @@
+namespace iRacingAssist.Core.Commands;
+
+/// <summary>Pergunta que o engenheiro entende (frase de exemplo + o que responde).</summary>
+public sealed record QuestionItem(EngineerIntent Intent, string Phrase, string Description);
+
+/// <summary>Comando de box/chat (frase de exemplo + o que marca).</summary>
+public sealed record ActionItem(string Kind, string Phrase, string Description);
+
+/// <summary>Tudo que dá para falar/digitar no app, em grupos — usado pela janela "Comandos válidos".</summary>
+public sealed record CommandCatalogData(
+    IReadOnlyList<QuestionItem> Questions,
+    IReadOnlyList<ActionItem> BoxCommands,
+    IReadOnlyList<ActionItem> ChatCommands,
+    IReadOnlyList<string> Limitations);
+
+public static class CommandCatalog
+{
+    public static IReadOnlyList<QuestionItem> Questions { get; } = new QuestionItem[]
+    {
+        new(EngineerIntent.GetFuelLevel, "quanto de combustível tenho?", "Combustível no tanque agora."),
+        new(EngineerIntent.GetAutonomy, "quantas voltas consigo?", "Autonomia em voltas com esse combustível."),
+        new(EngineerIntent.GetConsumption, "quanto estou gastando?", "Consumo por volta (média recente)."),
+        new(EngineerIntent.GetFuelToEnd, "quanto falta de combustível?", "Combustível necessário para terminar a corrida."),
+        new(EngineerIntent.CanFinishRace, "dá para terminar?", "Se a autonomia cobre as voltas restantes."),
+        new(EngineerIntent.FuelSaving, "quanto preciso economizar?", "Quanto economizar por volta e por quanto tempo."),
+        new(EngineerIntent.WhereLosingTime, "onde estou perdendo tempo?", "Compara seus setores com a melhor volta e aponta o setor mais fraco."),
+        new(EngineerIntent.IdealLap, "qual a volta ideal?", "Soma dos melhores setores."),
+        new(EngineerIntent.GetBestLapHistory, "melhor volta aqui", "Recorde guardado no histórico para esta pista e carro."),
+        new(EngineerIntent.GetFuelHistory, "consumo médio desse carro", "Consumo médio guardado no histórico."),
+        new(EngineerIntent.GetLapTimes, "qual meu melhor tempo?", "Última e melhor volta da sessão."),
+        new(EngineerIntent.GetSessionReport, "como foi minha corrida?", "Resumo da sessão: voltas, melhor volta, setor mais fraco."),
+        new(EngineerIntent.GetSessionInfo, "que sessão é essa?", "Sessão, pista, carro e volta atual."),
+        new(EngineerIntent.GetPosition, "qual minha posição?", "Posição e total de carros."),
+        new(EngineerIntent.GetBoxStatus, "o que está marcado no box?", "Serviços marcados no box (combustível, pneus, reparo...)."),
+        new(EngineerIntent.Help, "ajuda", "Resumo do que dá para perguntar."),
+    };
+
+    public static IReadOnlyList<ActionItem> BoxCommands { get; } = new ActionItem[]
+    {
+        new("FuelExact", "coloca 30 litros no box", "Marca o combustível exato (pode falar o número em palavras: \"trinta\" ou \"trinta e cinco\")."),
+        new("FuelToFinish", "abastece até o fim", "Marca o combustível necessário para terminar."),
+        new("FillTank", "enche o tanque", "Marca tanque cheio."),
+        new("ClearFuel", "tira o combustível", "Desmarca o abastecimento."),
+        new("Tires", "troca os pneus", "Marca a troca dos 4 pneus."),
+        new("Tires", "troca os pneus dianteiros", "Só os dianteiros (vale traseiros, esquerda, direita ou um pneu só: \"pneu dianteiro esquerdo\")."),
+        new("ClearTires", "não troca os pneus", "Desmarca a troca de pneus."),
+        new("TireCompound", "pneu de chuva", "Seleciona o composto de chuva (o app avisa que não consegue confirmar o composto)."),
+        new("TireCompound", "pneu seco", "Seleciona o composto seco/slick."),
+        new("FastRepairOn", "ativa o reparo rápido", "Marca o reparo rápido."),
+        new("FastRepairOff", "desmarca o reparo rápido", "Desmarca o reparo rápido."),
+        new("WindshieldOn", "limpa o para-brisa", "Marca a limpeza de para-brisa."),
+        new("WindshieldOff", "tira a limpeza do para-brisa", "Desmarca a limpeza de para-brisa."),
+        new("ClearAll", "limpa tudo", "Desmarca todos os serviços do box."),
+    };
+
+    /// <summary>Frases sociais que disparam um atalho de chat do app.ini (descrição mostra o texto do atalho).</summary>
+    private static readonly (ChatMacroKind Kind, string Phrase)[] ChatExamples =
+    {
+        (ChatMacroKind.PittingIn, "vou entrar no pit"),
+        (ChatMacroKind.PittingOut, "vou sair do pit"),
+        (ChatMacroKind.PassLeft, "passa pela esquerda"),
+        (ChatMacroKind.PassRight, "passa pela direita"),
+        (ChatMacroKind.Sorry, "desculpa"),
+        (ChatMacroKind.Thanks, "obrigado"),
+        (ChatMacroKind.YoureWelcome, "de nada"),
+        (ChatMacroKind.GoodLuck, "boa sorte"),
+        (ChatMacroKind.GoodRace, "boa corrida"),
+        (ChatMacroKind.Ok, "manda ok"),
+    };
+
+    public static IReadOnlyList<string> Limitations { get; } = new[]
+    {
+        "Não controla o carro: direção, freio, acelerador, embreagem, câmbio, faróis e limpadores ficam com o piloto.",
+        "Só usa a telemetria oficial (leitura) e os comandos de pit/chat do broadcast; não altera nada do jogo.",
+        "Comandos de box mudam o que está marcado no box — quem executa é o iRacing, e o app confirma pela telemetria.",
+        "O composto de pneu (seco/chuva) não tem confirmação pela telemetria; o app avisa quando você pede.",
+        "Frase fora do vocabulário: com a IA ligada ela tenta entender; senão o app pede para reformular.",
+    };
+
+    public static CommandCatalogData Build(ChatMacroLibrary? macros = null)
+    {
+        var chat = new List<ActionItem>();
+        foreach (var (kind, phrase) in ChatExamples)
+        {
+            var slot = macros?.FindMacro(kind);
+            var text = slot is null ? null : macros!.TextOf(slot.Value);
+            var description = text is null
+                ? "sem atalho configurado no app.ini para esta mensagem"
+                : $"manda no chat: \"{text}\" (atalho do app.ini)";
+            chat.Add(new ActionItem(kind.ToString(), phrase, description));
+        }
+
+        return new CommandCatalogData(Questions, BoxCommands, chat, Limitations);
+    }
+
+    /// <summary>Filtra os itens pelo termo (sem acento/caixa). Termo vazio devolve tudo.</summary>
+    public static IReadOnlyList<QuestionItem> Filter(IReadOnlyList<QuestionItem> items, string? term) =>
+        FilterCore(items, term, i => i.Phrase + " " + i.Description + " " + i.Intent);
+
+    public static IReadOnlyList<ActionItem> Filter(IReadOnlyList<ActionItem> items, string? term) =>
+        FilterCore(items, term, i => i.Phrase + " " + i.Description + " " + i.Kind);
+
+    private static IReadOnlyList<T> FilterCore<T>(IReadOnlyList<T> items, string? term, Func<T, string> haystack)
+    {
+        var needle = IntentParser.Normalize(term);
+        if (needle.Length == 0) return items;
+        return items.Where(i => IntentParser.Normalize(haystack(i)).Contains(needle, StringComparison.Ordinal)).ToList();
+    }
+}

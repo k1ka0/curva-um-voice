@@ -1,0 +1,48 @@
+<Window x:Class="iRacingAssist.Desktop.ComandosWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Comandos válidos — Curva Um Voice"
+        Width="900" Height="840" MinWidth="760" MinHeight="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="22,16,22,6">
+            <TextBlock Text="COMANDOS VÁLIDOS" FontFamily="Bahnschrift" FontSize="22" FontWeight="Bold"/>
+            <TextBlock FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                       Text="Fale pelo PTT (segure o botão/tecla; toque curto alterna) ou digite no campo de pergunta. O reconhecimento e as respostas são locais. O português é normalizado: acentos, maiúsculas e pontuação não importam."/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="22,8,22,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="FILTRAR" Style="{StaticResource Rotulo}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBox Grid.Column="1" x:Name="Filtro" Padding="10,6" TextChanged="Filtro_TextChanged" ToolTip="Digite uma palavra para filtrar (ex.: pneu, pit, combustível)"/>
+            <TextBlock Grid.Column="2" x:Name="Contagem" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+        </Grid>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="Lista" Margin="22,0,22,14"/>
+        </ScrollViewer>
+
+        <Grid Grid.Row="3" Margin="22,8,22,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock FontSize="11.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"
+                       Text="Variações de frase são aceitas: o interpretador trabalha com o sentido (ex.: &quot;quanto tenho de gasolina&quot;, &quot;põe 35 litros&quot;, &quot;tô perdendo tempo onde?&quot;)."/>
+            <Button Grid.Column="1" Content="Fechar" Click="Fechar_Click" MinWidth="90" Padding="14,6" VerticalAlignment="Center"/>
+        </Grid>
+    </Grid>
+</Window>

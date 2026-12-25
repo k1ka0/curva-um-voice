@@ -25,6 +25,9 @@ public sealed class AppHost : IDisposable
     private long? _historySessionId;
     private string _historySessionKey = "";
     private readonly ChatMacroLibrary _macros;
+
+    /// <summary>Atalhos de chat lidos do app.ini (usados tambem pela janela "Comandos validos").</summary>
+    public ChatMacroLibrary Macros => _macros;
     private TelemetryPoller? _poller;
     private bool _isDemo;
     private readonly double _timeScale;

@@ -341,7 +341,8 @@
                 <TextBlock Text="Local · offline · não injeta DLL · não controla direção, freio ou acelerador · comandos de box e chat pelo broadcast oficial, confirmados pela telemetria"
                            FontSize="11.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="Configuração" Click="Configuracao_Click" Padding="12,6" FontSize="12" ToolTip="Voz, microfone, PTT, histórico e IA (local ou externa)"/>
+                    <Button Content="Comandos válidos" Click="Comandos_Click" Padding="12,6" FontSize="12" ToolTip="Lista tudo o que você pode falar ou digitar"/>
+                    <Button Content="Configuração" Click="Configuracao_Click" Padding="12,6" FontSize="12" Margin="8,0,0,0" ToolTip="Voz, microfone, PTT, histórico e IA (local ou externa)"/>
                     <Button Content="Compacto" Command="{Binding ToggleCompactCommand}" Margin="8,0,0,0" Padding="12,6" FontSize="12" ToolTip="Janela pequena sempre visível, para usar durante a corrida"/>
                     <Button Content="Diagnóstico" Command="{Binding DiagnosticoCommand}" Padding="12,6" FontSize="12" Margin="8,0,0,0" ToolTip="Salva um relatório do ambiente em relatorios\diagnostico-AAAAMMDD-HHmmss.txt"/>
                     <Button Content="{Binding DemoButtonText}" Command="{Binding DemoCommand}" Padding="12,6" FontSize="12" Margin="8,0,0,0"/>

@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $produto = "Curva Um Voice"
-$versao = "1.1.0"
+$versao = "1.2.0"
 $raiz = Split-Path -Parent $PSScriptRoot
 if (-not $Origem) { $Origem = Join-Path $raiz "dist\CurvaUmVoice" }
 $destino = Join-Path $env:LOCALAPPDATA "Programs\CurvaUmVoice"

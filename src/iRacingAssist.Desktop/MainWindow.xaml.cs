@@ -45,6 +45,12 @@ public partial class MainWindow : Window
         Height = _vm.WindowHeight;
     }
 
+    private void Comandos_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new ComandosWindow(_hostRef.Macros) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void Configuracao_Click(object sender, RoutedEventArgs e)
     {
         var window = new SettingsWindow(_hostRef) { Owner = this };
