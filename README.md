@@ -2,7 +2,7 @@
 
 Engenheiro de corrida local para Windows, por voz, em português: lê a telemetria do iRacing pela SDK oficial (memória compartilhada, somente leitura), calcula estratégia de combustível, fala por rádio, executa comandos de box/chat pelo broadcast oficial (confirmando pela telemetria), alerta, guarda histórico de voltas e analisa pilotagem. **Compatível com o iRacing®** (marca de terceiros, usada apenas para indicar compatibilidade).
 
-Estado atual: **v1.6** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva + v1.4 comandos do SDK para telemetria/texturas + v1.5 plano de corrida por stints + v1.6 aplicar o plano no box) — ver `docs/pendencias.md`.
+Estado atual: **v1.7** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva + v1.4 comandos do SDK para telemetria/texturas + v1.5 plano de corrida por stints + v1.6 aplicar o plano no box + v1.7 ícone) — ver `docs/pendencias.md`.
 
 ## O que funciona
 
@@ -185,6 +185,10 @@ tests/iRacingAssist.Tests    xUnit (348 testes)
 instalador/                  Instalar.bat / Desinstalar.bat (por usuário)
 docs/                        arquitetura, matriz da SDK, pendências, análise da referência (iRacing AI Radio)
 ```
+
+## Ícone
+
+`python tools/make_icon.py` (PIL) desenha o ícone em 1024 px e gera `src/iRacingAssist.Desktop/Assets/curvaumvoice.ico` (16, 20, 24, 32, 40, 48, 64, 128, 256 px) e `Assets/logomark.png` (usado no cabeçalho da janela). O `.ico` vai como `ApplicationIcon` (janela, barra de tarefas, atalhos e "Aplicativos instalados") e `/Assets/logomark.png` é recurso WPF. Prévia em `dist/icone-preview.png`.
 
 ## Testes
 
