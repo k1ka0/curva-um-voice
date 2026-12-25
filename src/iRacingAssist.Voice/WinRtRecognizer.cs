@@ -12,6 +12,8 @@ public sealed class WinRtRecognizer : ISpeechRecognizer
 {
     private const string LanguageTag = "pt-BR";
     private const string ReadyMessage = "Reconhecimento pronto (Windows, pt-BR)";
+    private static readonly TimeSpan InitialSilenceTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan EndSilenceTimeout = TimeSpan.FromMilliseconds(400);
     private const string MicPermissionMessage =
         "O Windows bloqueou o microfone para aplicativos da área de trabalho. Ative em Configurações → Privacidade e segurança → Microfone: \"Permitir que aplicativos da área de trabalho acessem o microfone\".";
 
@@ -46,6 +48,9 @@ public sealed class WinRtRecognizer : ISpeechRecognizer
     public event Action<string>? Recognized;
     public event Action<string>? Failed;
 
+    /// <summary>Linha de diagnostico (o que o Windows devolveu) para o log da aplicacao.</summary>
+    public event Action<string>? Diagnostic;
+
     public void Start()
     {
         if (IsListening) return;
@@ -59,6 +64,10 @@ public sealed class WinRtRecognizer : ISpeechRecognizer
         {
             var recognizer = new SpeechRecognizer(new Language(LanguageTag));
             recognizer.Constraints.Add(new SpeechRecognitionTopicConstraint(SpeechRecognitionScenario.Dictation, "dictation"));
+            // o padrao de silencio inicial e curto (5 s) e encerra a sessao antes de o piloto falar
+            recognizer.Timeouts.InitialSilenceTimeout = InitialSilenceTimeout;
+            recognizer.Timeouts.EndSilenceTimeout = EndSilenceTimeout;
+            recognizer.RecognitionQualityDegrading += (_, a) => Diagnostic?.Invoke($"qualidade caiu: {a.Problem}");
             var compiled = recognizer.CompileConstraintsAsync().AsTask().GetAwaiter().GetResult();
             if (compiled.Status != SpeechRecognitionResultStatus.Success)
             {
@@ -168,14 +177,23 @@ public sealed class WinRtRecognizer : ISpeechRecognizer
     private void OnResultGenerated(SpeechContinuousRecognitionSession sender, SpeechContinuousRecognitionResultGeneratedEventArgs args)
     {
         var result = args.Result;
-        if (result is null || result.Status != SpeechRecognitionResultStatus.Success) return;
-        var text = result.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(text)) return;
+        if (result is null)
+        {
+            Diagnostic?.Invoke("resultado vazio");
+            return;
+        }
+
+        var text = result.Text?.Trim() ?? "";
+        Diagnostic?.Invoke($"resultado: status={result.Status} confianca={result.Confidence} texto={text}");
+
+        if (result.Status != SpeechRecognitionResultStatus.Success) return;
+        if (text.Length == 0) return;
         Recognized?.Invoke(text);
     }
 
     private void OnCompleted(SpeechContinuousRecognitionSession sender, SpeechContinuousRecognitionCompletedEventArgs args)
     {
+        Diagnostic?.Invoke($"sessao encerrada pelo Windows: {args.Status}");
         if (!IsListening) return;
         IsListening = false;
 

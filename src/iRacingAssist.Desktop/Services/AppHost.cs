@@ -52,6 +52,10 @@ public sealed class AppHost : IDisposable
             BeepsEnabled = Config.RadioBeeps,
         };
         Recognizer = SpeechSupport.CreateRecognizer();
+        if (Recognizer is WinRtRecognizer winrt)
+        {
+            winrt.Diagnostic += message => _logger.Information("STT: {Message}", message);
+        }
         _logger.Information("Voz: {SynthStatus} | {SynthVoice} | radio={Radio} beeps={Beeps}", Synth.StatusMessage, Synth.ActiveVoiceName, Config.RadioEffect, Config.RadioBeeps);
         _logger.Information("Reconhecimento: {RecStatus}", Recognizer.StatusMessage);
         _logger.Information("Atalhos de chat do app.ini: {Count} ({Slots})", _macros.Count, string.Join(",", _macros.Slots.Keys.OrderBy(x => x)));

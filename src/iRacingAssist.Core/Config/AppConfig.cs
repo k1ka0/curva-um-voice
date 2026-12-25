@@ -12,7 +12,7 @@ public sealed class AppConfig
     public bool RadioEffect { get; set; } = true;
     public bool RadioBeeps { get; set; } = true;
     public bool StartInDemo { get; set; }
-    public int ListenSeconds { get; set; } = 6;
+    public int ListenSeconds { get; set; } = 12;
 
     private static readonly JsonSerializerOptions Options = new()
     {
