@@ -19,6 +19,16 @@ Estado atual: **v1.2** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v
 - **Voz**: síntese SAPI (Microsoft Maria Desktop, pt-BR) com **efeito de rádio de equipe** (passa-faixa 250 Hz–4,6 kHz + presença + saturação suave) e **bips de abertura/fechamento** de rádio de F1, tocados via NAudio. Reconhecimento por ditado SAPI (depende do pacote de Fala pt-BR — ver abaixo).
 - **Painel**: status de conexão, combustível, sessão, estratégia, **box marcado + estado da confirmação** (confirmado / aguardando / sem confirmação / recusado) e voz.
 
+## Gerar o pacote de instalação
+
+```
+instalador\Empacotar.ps1   -> publica (Release, win-x64) e gera:
+   dist\CurvaUmVoice-<versao>\              pasta pronta (app + Instalar.bat + LEIA-ME.txt)
+   dist\CurvaUmVoice-<versao>.zip           o mesmo, compactado (~11 MB)
+   dist\Instalador-CurvaUmVoice-<versao>.exe  SFX do WinRAR (se instalado): extrai em temp e roda Instalar.bat
+```
+O `Instalar.ps1` funciona nos dois modos: dentro do pacote usa a pasta `app\` (sem precisar de SDK) ou, no repositório, publica antes em `dist\CurvaUmVoice`. Ele verifica o **.NET 10 Desktop Runtime** e mostra o link se faltar. O `LEIA-ME.txt` do pacote traz instalação, uso no iRacing, onde ficam os dados, como apontar a IA e um roteiro de teste.
+
 ## Como rodar
 
 **Instalado** (por usuário, sem admin):

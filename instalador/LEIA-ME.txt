@@ -1,0 +1,69 @@
+CURVA UM VOICE 1.2.0 — instalador
+==================================
+
+O que é: engenheiro de corrida local, por voz, para o iRacing. Lê a telemetria pela SDK oficial
+(somente leitura), responde em português, marca box pelo broadcast oficial e confirma pela
+telemetria. Funciona offline; não injeta DLL, não altera nada do jogo e não controla o carro.
+
+Requisitos
+----------
+- Windows 10/11 (x64)
+- .NET 10 Desktop Runtime (o instalador avisa e mostra o link se faltar)
+- Microfone (padrão: Trust GXT 232; troca em Configuração)
+- O modelo do Whisper (ggml-small-q5_1.bin, 190 MB) NÃO vai neste pacote: sem ele o app usa o
+  reconhecimento do Windows. Para usar o Whisper, copie o arquivo para
+  %LOCALAPPDATA%\CurvaUmVoice\models\ (ou copie a pasta models de uma instalação anterior).
+
+Como instalar
+-------------
+1. Extraia o ZIP para uma pasta qualquer — ou rode o Instalador-CurvaUmVoice-1.2.0.exe.
+2. Execute Instalar.bat (não precisa de administrador).
+3. O instalador copia o app para %LOCALAPPDATA%\Programs\CurvaUmVoice e cria atalhos:
+   - Desktop: "Curva Um Voice"
+   - Menu Iniciar > Curva Um Voice: "Curva Um Voice" e "Curva Um Voice (demonstração)"
+
+Como usar no iRacing
+--------------------
+1. Abra o iRacing e entre na pista (treino, prática ou corrida).
+2. Abra "Curva Um Voice" pelo atalho — ele conecta sozinho. Sem o iRacing fica em "aguardando".
+   - Se o iRacing estiver rodando como administrador, abra o app como administrador também
+     (o Windows bloqueia o broadcast entre níveis diferentes).
+   - "Curva Um Voice (demonstração)" roda com telemetria simulada, sem o jogo, para treinar
+     os comandos e ouvir as respostas.
+3. Fale pelo PTT: padrão Ctrl+Shift+E (segure e fale; toque curto alterna). Pode trocar por uma
+   tecla ou botão do volante em Configuração > PTT > Definir.
+4. O botão "Comandos válidos" lista tudo o que dá para falar ou digitar.
+
+Onde ficam os dados
+-------------------
+%LOCALAPPDATA%\CurvaUmVoice\
+    configuracoes.json, history.db, memoria_combustivel.json, models\, relatorios\, logs\
+Configuração: botão "Configuração" (voz, microfone, PTT, margem, histórico e IA).
+Diagnóstico: botão "Diagnóstico" (ou CurvaUmVoice.exe --diagnostico) gera um relatório em relatorios\.
+
+IA (opcional)
+-------------
+O app funciona sem IA. Se quiser a IA (entender frases fora do vocabulário):
+- local nesta máquina: llama-server na porta 8081; Endpoint http://localhost:8081/v1
+- em outro PC (ex.: Xeon): llama-server com --host 0.0.0.0 e a porta 8081 liberada no firewall;
+  Endpoint http://IP-DO-OUTRO-PC:8081/v1, Timeout 30000, sem chave
+- provedor externo (Groq, OpenRouter...): Endpoint https://api.groq.com/openai/v1, Modelo
+  (ex.: llama-3.1-8b-instant), Chave de API, Timeout 8000. Nesse modo a frase e o resumo da
+  telemetria saem deste computador.
+
+Desinstalar
+-----------
+Menu Iniciar > Aplicativos instalados > Curva Um Voice > Desinstalar (ou rode Desinstalar.bat).
+Os seus dados em %LOCALAPPDATA%\CurvaUmVoice continuam lá.
+
+Teste em pista — o que olhar (para relatar bugs)
+------------------------------------------------
+- A janela conecta e mostra pista/carro/volta/combustível?
+- Falar pelo PTT: o texto aparece em "ÚLTIMO COMANDO" e a resposta sai na voz?
+- Comandos de box: "coloca 20 litros no box", "troca os pneus", "não troca os pneus", "limpa tudo" —
+  a faixa "BOX MARCADO" confirma pela telemetria?
+- Chat: "vou entrar no pit", "obrigado" — a mensagem sai no chat do iRacing?
+- Alertas: combustível (faltando para o fim), bandeira, motor, clima — aparecem e falam na hora certa?
+- Modo compacto (botão "Compacto") segue os números?
+- Ao final: "como foi minha corrida?" e o cartão TELEMETRIA (gráfico de velocidade).
+Se algo falhar, mande: %LOCALAPPDATA%\CurvaUmVoice\logs\app-AAAAMMDD.log e o relatório de Diagnóstico.

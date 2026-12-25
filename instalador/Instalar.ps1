@@ -11,7 +11,11 @@ $ErrorActionPreference = "Stop"
 $produto = "Curva Um Voice"
 $versao = "1.2.0"
 $raiz = Split-Path -Parent $PSScriptRoot
-if (-not $Origem) { $Origem = Join-Path $raiz "dist\CurvaUmVoice" }
+$pacote = Join-Path $PSScriptRoot "app"
+if (-not $Origem) {
+    if (Test-Path (Join-Path $pacote "CurvaUmVoice.exe")) { $Origem = $pacote }
+    else { $Origem = Join-Path $raiz "dist\CurvaUmVoice" }
+}
 $destino = Join-Path $env:LOCALAPPDATA "Programs\CurvaUmVoice"
 $exe = Join-Path $destino "CurvaUmVoice.exe"
 
@@ -28,6 +32,28 @@ if (-not $SemPublicar -and -not (Test-Path (Join-Path $Origem "CurvaUmVoice.exe"
 
 if (-not (Test-Path (Join-Path $Origem "CurvaUmVoice.exe"))) {
     Write-Host "Nao encontrei CurvaUmVoice.exe em $Origem"
+    Write-Host "Se voce recebeu um ZIP, extraia a pasta inteira antes de rodar o Instalar.bat."
+    exit 1
+}
+
+# O app publicado precisa do .NET 10 Desktop Runtime na maquina que vai rodar.
+$temRuntime = $false
+$dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+if ($dotnet) {
+    $runtimes = & dotnet --list-runtimes 2>$null
+    if ($runtimes -match "Microsoft\.WindowsDesktop\.App\s+10\.") { $temRuntime = $true }
+}
+if (-not $temRuntime) {
+    $shared = Join-Path $env:ProgramFiles "dotnet\shared\Microsoft.WindowsDesktop.App"
+    if (Test-Path $shared) {
+        if (Get-ChildItem $shared -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like "10.*" }) { $temRuntime = $true }
+    }
+}
+if (-not $temRuntime) {
+    Write-Host ""
+    Write-Host "ATENCAO: o .NET 10 Desktop Runtime nao foi encontrado nesta maquina."
+    Write-Host "Baixe e instale (gratuito, ~55 MB): https://dotnet.microsoft.com/download/dotnet/10.0  (procure '.NET Desktop Runtime 10')"
+    Write-Host "Depois rode o Instalar.bat de novo."
     exit 1
 }
 
