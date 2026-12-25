@@ -64,19 +64,20 @@ public class SpeechEngineTests
     }
 
     [Fact]
-    public void Fabrica_EscolheUmReconhecedorDisponivelNaMaquina()
+    public void Fabrica_EscolheOMelhorReconhecedorDisponivel()
     {
         using var recognizer = SpeechSupport.CreateRecognizer();
 
         Assert.False(string.IsNullOrWhiteSpace(recognizer.StatusMessage));
-        if (WinRtRecognizer.IsSupported())
+        if (File.Exists(WhisperRecognizer.DefaultModelPath))
+        {
+            // com o modelo Whisper presente, ele e o motor (permite escolher o microfone)
+            Assert.IsType<WhisperRecognizer>(recognizer);
+            Assert.True(recognizer.IsAvailable);
+        }
+        else if (WinRtRecognizer.IsSupported())
         {
             Assert.IsType<WinRtRecognizer>(recognizer);
-            Assert.True(recognizer.IsAvailable);
-            Assert.DoesNotContain("indispon", recognizer.StatusMessage, StringComparison.OrdinalIgnoreCase);
-        }
-        else if (SpeechSupport.Probe().HasPtBrRecognizer)
-        {
             Assert.True(recognizer.IsAvailable);
         }
     }

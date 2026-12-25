@@ -38,6 +38,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ListenCommand = new RelayCommand(_ => ToggleListening());
         TestVoiceCommand = new RelayCommand(_ => TestVoice());
         DemoCommand = new RelayCommand(_ => _host.ToggleDemo());
+        PrevInputCommand = new RelayCommand(_ => CycleInput(-1));
+        NextInputCommand = new RelayCommand(_ => CycleInput(1));
+        PrevOutputCommand = new RelayCommand(_ => CycleOutput(-1));
+        NextOutputCommand = new RelayCommand(_ => CycleOutput(1));
+
+        InputDeviceText = _host.InputDeviceName;
+        OutputDeviceText = _host.OutputDeviceName;
 
         ApplySnapshot(_state.Telemetry);
         RefreshVoiceStatus();
@@ -47,6 +54,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand ListenCommand { get; }
     public RelayCommand TestVoiceCommand { get; }
     public RelayCommand DemoCommand { get; }
+    public RelayCommand PrevInputCommand { get; }
+    public RelayCommand NextInputCommand { get; }
+    public RelayCommand PrevOutputCommand { get; }
+    public RelayCommand NextOutputCommand { get; }
 
     // --- Cabecalho / conexao ---
     private string _connectionKey = "off";
@@ -113,6 +124,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     // --- Voz ---
     private string _voiceStatusText = "Microfone";
     public string VoiceStatusText { get => _voiceStatusText; private set => Set(ref _voiceStatusText, value); }
+    private string _inputDeviceText = "Padrão do Windows";
+    public string InputDeviceText { get => _inputDeviceText; private set => Set(ref _inputDeviceText, value); }
+    private string _outputDeviceText = "Padrão do Windows";
+    public string OutputDeviceText { get => _outputDeviceText; private set => Set(ref _outputDeviceText, value); }
     private string _voiceDetailText = "";
     public string VoiceDetailText { get => _voiceDetailText; private set => Set(ref _voiceDetailText, value); }
     private Visibility _listeningVisibility = Visibility.Collapsed;
@@ -302,22 +317,38 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public void RefreshVoiceStatus()
     {
-        var support = SpeechSupport.Probe();
         if (_host.Recognizer.IsAvailable)
         {
-            VoiceStatusText = "Microfone pronto (pt-BR, Windows)";
-            VoiceDetailText = $"{_host.Recognizer.StatusMessage}. Pressione Ctrl+Shift+E ou use o botão Ouvir.";
+            VoiceStatusText = _host.RecognizerEngine == "whisper"
+                ? "Microfone pronto (Whisper local, pt-BR)"
+                : "Microfone pronto (Windows, pt-BR)";
+            VoiceDetailText = _host.InputDeviceSelectable
+                ? $"Ouvindo {_host.InputDeviceName}. Ctrl+Shift+E ou botão Ouvir."
+                : "O reconhecedor do Windows usa sempre o microfone padrão. Ctrl+Shift+E ou botão Ouvir.";
         }
         else
         {
             VoiceStatusText = "Microfone indisponível";
-            VoiceDetailText = "Sem o pacote de Fala pt-BR no Windows. Use o campo de texto abaixo.";
+            VoiceDetailText = "Sem reconhecedor de voz disponível. Use o campo de texto abaixo.";
         }
 
         if (!_host.Synth.IsAvailable)
         {
             VoiceDetailText += " " + _host.Synth.StatusMessage;
         }
+    }
+
+    private void CycleInput(int direction)
+    {
+        _host.CycleInputDevice(direction);
+        InputDeviceText = _host.InputDeviceName;
+        RefreshVoiceStatus();
+    }
+
+    private void CycleOutput(int direction)
+    {
+        _host.CycleOutputDevice(direction);
+        OutputDeviceText = _host.OutputDeviceName;
     }
 
     public void ToggleListening()

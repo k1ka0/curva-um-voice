@@ -42,6 +42,13 @@ public sealed class AppHost : IDisposable
         _logger.Information("Iniciando iRacing Assist AI. Demo={Demo} Margem={Margin}", options.Demo, Config.MarginLaps);
 
         _macros = ChatMacroLibrary.Load();
+        InputDevices = AudioDevices.Capture();
+        OutputDevices = AudioDevices.Playback();
+        var inputNumber = AudioDevices.ResolveNumber(InputDevices, Config.InputDevice);
+        var outputNumber = AudioDevices.ResolveNumber(OutputDevices, Config.OutputDevice);
+        InputDeviceName = AudioDevices.NameOf(InputDevices, inputNumber);
+        OutputDeviceName = AudioDevices.NameOf(OutputDevices, outputNumber);
+
         Memory = new FuelMemoryStore();
         Engineer = new RaceEngineerService(marginLaps: Config.MarginLaps, memory: Memory);
         Commands = new PitCommandDispatcher(_sender, () => Engineer.State, () => _macros);
@@ -50,12 +57,15 @@ public sealed class AppHost : IDisposable
         {
             RadioEffectEnabled = Config.RadioEffect,
             BeepsEnabled = Config.RadioBeeps,
+            OutputDeviceNumber = outputNumber,
         };
-        Recognizer = SpeechSupport.CreateRecognizer();
-        if (Recognizer is WinRtRecognizer winrt)
-        {
-            winrt.Diagnostic += message => _logger.Information("STT: {Message}", message);
-        }
+
+        var modelFile = string.IsNullOrWhiteSpace(Config.WhisperModel) ? WhisperRecognizer.DefaultModelFileName : Config.WhisperModel;
+        var modelPath = Path.Combine(WhisperRecognizer.DefaultModelsDirectory, modelFile);
+        Recognizer = SpeechSupport.CreateRecognizer(modelPath, inputNumber, message => _logger.Information("STT: {Message}", message), out var engine);
+        RecognizerEngine = engine;
+        _logger.Information("Dispositivos: entrada={Input} saida={Output} | audio: {InCount} mic(s), {OutCount} saida(s)",
+            InputDeviceName, OutputDeviceName, InputDevices.Count - 1, OutputDevices.Count - 1);
         _logger.Information("Voz: {SynthStatus} | {SynthVoice} | radio={Radio} beeps={Beeps}", Synth.StatusMessage, Synth.ActiveVoiceName, Config.RadioEffect, Config.RadioBeeps);
         _logger.Information("Reconhecimento: {RecStatus}", Recognizer.StatusMessage);
         _logger.Information("Atalhos de chat do app.ini: {Count} ({Slots})", _macros.Count, string.Join(",", _macros.Slots.Keys.OrderBy(x => x)));
@@ -72,6 +82,53 @@ public sealed class AppHost : IDisposable
     public ISpeechSynthesizer Synth { get; }
     public ISpeechRecognizer Recognizer { get; }
     public ILogger Logger => _logger;
+    public IReadOnlyList<AudioDevice> InputDevices { get; }
+    public IReadOnlyList<AudioDevice> OutputDevices { get; }
+    public string InputDeviceName { get; private set; }
+    public string OutputDeviceName { get; private set; }
+    public string RecognizerEngine { get; }
+    public bool InputDeviceSelectable => Recognizer is WhisperRecognizer;
+
+    /// <summary>Troca o microfone (cicla a lista). O reconhecedor do Windows nao aceita escolha: so o Whisper aplica.</summary>
+    public void CycleInputDevice(int direction)
+    {
+        var index = IndexOfDevice(InputDevices, InputDeviceName);
+        index = (index + direction + InputDevices.Count) % InputDevices.Count;
+        var device = InputDevices[index];
+        InputDeviceName = device.Name;
+        Config.InputDevice = device.Number == AudioDevices.SystemDefault ? "" : device.Name;
+        Config.Save();
+
+        if (Recognizer is WhisperRecognizer whisper)
+        {
+            if (whisper.IsListening) whisper.Stop();
+            whisper.SetInputDevice(device.Number);
+        }
+
+        _logger.Information("Microfone selecionado: {Name} (numero {Number})", device.Name, device.Number);
+    }
+
+    public void CycleOutputDevice(int direction)
+    {
+        var index = IndexOfDevice(OutputDevices, OutputDeviceName);
+        index = (index + direction + OutputDevices.Count) % OutputDevices.Count;
+        var device = OutputDevices[index];
+        OutputDeviceName = device.Name;
+        Config.OutputDevice = device.Number == AudioDevices.SystemDefault ? "" : device.Name;
+        Config.Save();
+        Synth.OutputDeviceNumber = device.Number;
+        _logger.Information("Saída de voz selecionada: {Name} (numero {Number})", device.Name, device.Number);
+    }
+
+    private static int IndexOfDevice(IReadOnlyList<AudioDevice> devices, string name)
+    {
+        for (var i = 0; i < devices.Count; i++)
+        {
+            if (string.Equals(devices[i].Name, name, StringComparison.OrdinalIgnoreCase)) return i;
+        }
+
+        return 0;
+    }
 
     public event Action<TelemetrySnapshot>? SnapshotArrived;
     public event Action<Exception>? PollerFailed;

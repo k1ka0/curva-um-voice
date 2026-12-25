@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="iRacing Assist AI — Engenheiro de Corrida"
-        Height="880" Width="1240" MinHeight="820" MinWidth="1100"
+        Height="940" Width="1240" MinHeight="880" MinWidth="1100"
         Background="{StaticResource BgBrush}"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI"
@@ -195,6 +195,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -213,7 +214,34 @@
                         <TextBlock Text="{Binding VoiceDetailText}" FontSize="11.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     </StackPanel>
 
-                    <Border Grid.Row="2" Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,10,0,10" MinHeight="96">
+                    <StackPanel Grid.Row="2" Margin="0,8,0,0">
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="68"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="MICROFONE" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding InputDeviceText}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0,6,0" ToolTip="{Binding InputDeviceText}"/>
+                            <Button Grid.Column="2" Content="‹" Command="{Binding PrevInputCommand}" Padding="9,1" FontSize="14"/>
+                            <Button Grid.Column="3" Content="›" Command="{Binding NextInputCommand}" Padding="9,1" FontSize="14" Margin="4,0,0,0"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="68"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="SAÍDA" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding OutputDeviceText}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0,6,0" ToolTip="{Binding OutputDeviceText}"/>
+                            <Button Grid.Column="2" Content="‹" Command="{Binding PrevOutputCommand}" Padding="9,1" FontSize="14"/>
+                            <Button Grid.Column="3" Content="›" Command="{Binding NextOutputCommand}" Padding="9,1" FontSize="14" Margin="4,0,0,0"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <Border Grid.Row="3" Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,10,0,10" MinHeight="96">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" ClipToBounds="True">
                             <StackPanel>
                                 <TextBlock Text="ÚLTIMO COMANDO" Style="{StaticResource Rotulo}"/>
@@ -224,7 +252,7 @@
                         </ScrollViewer>
                     </Border>
 
-                    <Grid Grid.Row="3">
+                    <Grid Grid.Row="4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -234,7 +262,7 @@
                         <Button Grid.Column="1" Content="Perguntar" Style="{StaticResource BotaoDestaque}" Command="{Binding AskCommand}" Margin="8,0,0,0"/>
                     </Grid>
 
-                    <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
+                    <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,10,0,0">
                         <Button Content="Ouvir (Ctrl+Shift+E)" Command="{Binding ListenCommand}"/>
                         <Button Content="Testar voz" Command="{Binding TestVoiceCommand}" Margin="8,0,0,0"/>
                     </StackPanel>

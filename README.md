@@ -30,15 +30,14 @@ INICIAR_DEMO.bat         -> modo demonstração, com dados simulados (faixa amar
 
 No modo demo o simulador interno também aceita os comandos de box, então o ciclo enviar → confirmar funciona sem o jogo.
 
-### Voz (Windows)
+### Voz
 
-- **Síntese**: Microsoft Maria Desktop (pt-BR) pelo SAPI, com efeito de rádio e bips (ligáveis em `configuracoes.json`: `RadioEffect`, `RadioBeeps`).
-- **Reconhecimento**: o app usa a API moderna do Windows (`Windows.Media.SpeechRecognition`, WinRT) — o `System.Speech` (SAPI desktop) **não recebe reconhecedor pt-BR** nem com o pacote de Fala instalado. Requisitos no Windows (já atendidos nesta máquina):
-  1. Configurações → Hora e idioma → Idioma e região → Português (Brasil) → Opções de idioma → **Reconhecimento de fala** instalado;
-  2. Configurações → Privacidade e segurança → **Fala** → **Reconhecimento de fala online** ligado (o reconhecedor não inicia sem esse aceite; código de erro 0x80045509);
-  3. Configurações → Privacidade e segurança → **Microfone** → "Permitir que aplicativos da área de trabalho acessem o microfone" ligado.
-- **Uso**: `Ctrl+Shift+E` ou botão **Ouvir** → a escuta dura 6 s (o silêncio encerra antes, sem erro). Fale "quanto combustível tenho?" ou "coloca 30 litros". Sem os requisitos, o painel explica o que falta e o campo de texto faz o mesmo caminho.
-- Se o Windows não reconhecer a fala, o app mostra a mensagem; o log em `%LOCALAPPDATA%\iRacingAssistAI\logs` registra o que aconteceu.
+- **Saída**: voz SAPI do Windows (Microsoft Maria Desktop, pt-BR) com efeito de rádio e bips, tocada pelo NAudio no dispositivo escolhido em **SAÍDA** (‹ › no painel; `""` = padrão do Windows).
+- **Entrada**: captura própria pelo NAudio no microfone escolhido em **MICROFONE** (‹ ›) e transcrição com **Whisper local** (Whisper.net, modelo `ggml-small-q5_1.bin` em `%LOCALAPPDATA%\iRacingAssistAI\models\`), com VAD que corta a frase no silêncio. O Whisper **não depende** de pacote de Fala nem do consentimento de fala do Windows.
+  - Sem o modelo, o app cai para o reconhecedor do Windows (WinRT), que **só usa o microfone padrão** e exige o pacote de Fala pt-BR + "Reconhecimento de fala online" ligados.
+- **Uso**: `Ctrl+Shift+E` ou botão **Ouvir** → janela de 12 s; pode falar e pausar, cada frase reconhecida vira pergunta/comando. "quanto combustível tenho?", "coloca 30 litros".
+- Baixar o modelo do Whisper (se precisar reinstalar):
+  `curl -L -o "%LOCALAPPDATA%\iRacingAssistAI\models\ggml-small-q5_1.bin" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin` (~190 MB; `ggml-base-q5_1.bin`, ~57 MB, também funciona se colocado na pasta e ajustado `WhisperModel` em `configuracoes.json`).
 
 ### Dados locais
 

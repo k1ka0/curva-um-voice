@@ -16,9 +16,31 @@ public sealed record SpeechSupportInfo(
 
 public static class SpeechSupport
 {
-    /// <summary>Reconhecedor certo para esta maquina: WinRT (pacote de Fala pt-BR) e, se nao houver, SAPI desktop.</summary>
-    public static ISpeechRecognizer CreateRecognizer() =>
-        WinRtRecognizer.IsSupported() ? new WinRtRecognizer() : new WindowsRecognizer();
+    /// <summary>
+    /// Reconhecedor: Whisper local quando o modelo esta instalado (permite escolher o microfone);
+    /// senao o WinRT do Windows (so microfone padrao); senao SAPI desktop.
+    /// </summary>
+    public static ISpeechRecognizer CreateRecognizer(string? whisperModelPath, int inputDeviceNumber, Action<string>? diagnostic, out string engine)
+    {
+        if (WhisperRecognizer.TryCreate(whisperModelPath, inputDeviceNumber, out var whisper, out var error))
+        {
+            engine = "whisper";
+            if (diagnostic is not null) whisper!.Diagnostic += diagnostic;
+            return whisper!;
+        }
+
+        diagnostic?.Invoke($"Whisper indisponivel ({error}); usando o reconhecedor do Windows (somente microfone padrao)");
+        if (WinRtRecognizer.IsSupported())
+        {
+            engine = "winrt";
+            return new WinRtRecognizer();
+        }
+
+        engine = "sapi";
+        return new WindowsRecognizer();
+    }
+
+    public static ISpeechRecognizer CreateRecognizer() => CreateRecognizer(null, AudioDevices.SystemDefault, null, out _);
 
     public const string MissingRecognizerMessage =
         "Reconhecimento de voz do Windows indisponível: instale o pacote de Fala em português (Brasil) nas configurações de Idioma do Windows. Enquanto isso, use o campo de texto.";

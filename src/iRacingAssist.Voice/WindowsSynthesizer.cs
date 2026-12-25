@@ -83,6 +83,7 @@ public sealed class WindowsSynthesizer : ISpeechSynthesizer
     public int Rate { get; set; }
     public bool RadioEffectEnabled { get; set; } = true;
     public bool BeepsEnabled { get; set; } = true;
+    public int OutputDeviceNumber { get; set; } = AudioDevices.SystemDefault;
 
     private void SelectVoiceCore(string name)
     {
@@ -234,7 +235,16 @@ public sealed class WindowsSynthesizer : ISpeechSynthesizer
     {
         var pcm = FloatToPcm16(samples);
         using var stream = new RawSourceWaveStream(new MemoryStream(pcm), new WaveFormat(SampleRate, 16, 1));
-        var player = new WaveOut();
+        WaveOut player;
+        try
+        {
+            player = new WaveOut { DeviceNumber = OutputDeviceNumber };
+        }
+        catch (Exception)
+        {
+            // dispositivo salvo pode ter sumido: cai no padrao do Windows
+            player = new WaveOut();
+        }
         lock (_queueLock)
         {
             if (generation != _generation)

@@ -11,6 +11,15 @@ public sealed class AppConfig
     public string ActiveListenKey { get; set; } = "Ctrl+Shift+E";
     public bool RadioEffect { get; set; } = true;
     public bool RadioBeeps { get; set; } = true;
+
+    /// <summary>Nome do dispositivo de entrada ("" = padrao do Windows).</summary>
+    public string InputDevice { get; set; } = "";
+
+    /// <summary>Nome do dispositivo de saida da voz ("" = padrao do Windows).</summary>
+    public string OutputDevice { get; set; } = "";
+
+    /// <summary>Arquivo do modelo Whisper dentro de %LOCALAPPDATA%\iRacingAssistAI\models ("" = padrao).</summary>
+    public string WhisperModel { get; set; } = "";
     public bool StartInDemo { get; set; }
     public int ListenSeconds { get; set; } = 12;
 

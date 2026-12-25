@@ -15,6 +15,9 @@ public interface ISpeechSynthesizer : IDisposable
     /// <summary>Bip de abertura/fechamento do radio antes e depois da fala.</summary>
     bool BeepsEnabled { get; set; }
 
+    /// <summary>Dispositivo de saida do NAudio (-1 = padrao do Windows).</summary>
+    int OutputDeviceNumber { get; set; }
+
     bool TrySelectVoice(string name);
     void Speak(string text);
     void Stop();
