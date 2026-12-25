@@ -65,8 +65,8 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="14"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="14"/>
-                <RowDefinition Height="120"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- COMBUSTIVEL -->
@@ -291,7 +291,7 @@
             </Border>
 
             <!-- TELEMETRIA -->
-            <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource Cartao}" Visibility="{Binding ChartVisibility}">
+            <Border Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource Cartao}" Height="120" Margin="0,14,0,0" Visibility="{Binding ChartVisibility}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -334,9 +334,13 @@
                 <TextBlock Text="{Binding LastAlertText}" Foreground="#FBBF24" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
             </Border>
             <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
                 <TextBlock Text="Local · offline · não injeta DLL · não controla direção, freio ou acelerador · comandos de box e chat pelo broadcast oficial, confirmados pela telemetria"
-                           FontSize="11.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,400,0"/>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                           FontSize="11.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="Configuração" Click="Configuracao_Click" Padding="12,6" FontSize="12" ToolTip="Voz, microfone, PTT, histórico e IA (local ou externa)"/>
                     <Button Content="Compacto" Command="{Binding ToggleCompactCommand}" Margin="8,0,0,0" Padding="12,6" FontSize="12" ToolTip="Janela pequena sempre visível, para usar durante a corrida"/>
                     <Button Content="Diagnóstico" Command="{Binding DiagnosticoCommand}" Padding="12,6" FontSize="12" Margin="8,0,0,0" ToolTip="Salva um relatório do ambiente em relatorios\diagnostico-AAAAMMDD-HHmmss.txt"/>
