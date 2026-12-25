@@ -8,6 +8,7 @@ public sealed class SessionYaml
     public WeekendYaml? WeekendInfo { get; set; }
     public SessionInfoYaml? SessionInfo { get; set; }
     public DriverInfoYaml? DriverInfo { get; set; }
+    public SplitTimeYaml? SplitTimeInfo { get; set; }
 
     private static readonly IDeserializer Deserializer = new DeserializerBuilder()
         .IgnoreUnmatchedProperties()
@@ -53,6 +54,17 @@ public sealed class SessionYaml
         public int? DriverCarIdx { get; set; }
         public double? DriverCarFuelMaxLtr { get; set; }
         public List<DriverEntry>? Drivers { get; set; }
+    }
+
+    public sealed class SplitTimeYaml
+    {
+        public List<SectorEntry>? Sectors { get; set; }
+    }
+
+    public sealed class SectorEntry
+    {
+        public int SectorNum { get; set; }
+        public double SectorStartPct { get; set; }
     }
 
     public sealed class DriverEntry

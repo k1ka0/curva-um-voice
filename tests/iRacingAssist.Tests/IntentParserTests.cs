@@ -98,7 +98,7 @@ public class IntentParserTests
     }
 
     [Theory]
-    [InlineData("Onde estou perdendo tempo?")]
+    [InlineData("Bom dia, tudo bem?")]
     [InlineData("Bom dia")]
     [InlineData("")]
     [InlineData("   ")]

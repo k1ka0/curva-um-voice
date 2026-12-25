@@ -54,6 +54,14 @@ Prioridades: **crítico** fala na hora; **importante** espera o piloto sair de f
 
 Perguntas novas: **"quanto preciso economizar?"** → plano de economia (leve até 3%, média até 6%, forte até 10%; acima disso recomenda parar no box).
 
+### Histórico e análise (v0.4)
+
+- **Gravação**: cada volta fechada vira um registro no SQLite (`%LOCALAPPDATA%\iRacingAssistAI\history.db`, tabelas `sessions`, `laps`, `lap_points`): tempo oficial, validade (não passou pela rua de box e foi gravada desde o início da volta), combustível usado, tempos de setor (limites de `SplitTimeInfo.Sectors`) e o **perfil de 101 pontos** por `LapDistPct` (velocidade, acelerador, freio, marcha, tempo na volta). Config `HistoryEnabled` (padrão `true`).
+- **Perguntas novas**: "onde estou perdendo tempo?" (compara a última volta com a melhor válida: setor pior, ponto do traçado com maior perda de velocidade, metros de freada antecipada, atraso para voltar ao acelerador), "qual minha volta ideal?" (soma dos melhores setores), "qual minha melhor volta nesse circuito?" (histórico guardado), "qual meu consumo médio com esse carro?" (histórico guardado + setor onde costuma perder), "relatório da corrida". O interpretador antigo segue respondendo "qual minha melhor volta" (da sessão) — as perguntas de histórico exigem "nesse circuito", "guardada", "com esse carro" etc.
+- **Relatório pós-sessão**: ao ver a bandeira quadriculada (ou pelo "relatório da corrida"), grava `%LOCALAPPDATA%\iRacingAssistAI\relatorios\relatorio-AAAAMMDD-HHmmss.md` (resumo, melhor volta, volta ideal, consumo, tabela de voltas com setores) e fala o resumo pelo rádio.
+- **Importar `.ibt`**: `iRacingAssist.Desktop.exe --import-ibt="C:\caminho\arquivo.ibt"` — lê o arquivo (somente leitura, mapeado em memória), reconstrói as voltas, grava no histórico, salva o relatório em markdown e imprime o resumo (validado em arquivos reais de F4/Adelaide, BMW M2/Oulton e Ray/Oschersleben).
+- **Demo acelerada** (para ver alertas e voltas sem esperar): `iRacingAssist.Desktop.exe --demo --timescale=10` → uma volta de 93 s em ~9,3 s.
+
 ### Dados locais
 
 - Configuração: `%LOCALAPPDATA%\iRacingAssistAI\configuracoes.json`

@@ -1,4 +1,5 @@
 using System.Globalization;
+using iRacingAssist.Core.Analysis;
 using iRacingAssist.Core.Engineer;
 using iRacingAssist.Core.Formatting;
 using iRacingAssist.Core.Strategy;
@@ -18,12 +19,17 @@ public static class EngineerSpeech
         EngineerIntent.CanFinishRace => CanFinish(state),
         EngineerIntent.GetFuelToEnd => FuelToEnd(state),
         EngineerIntent.FuelSaving => FuelEconomyPlanner.Compute(state.Fuel).Advice,
+        EngineerIntent.WhereLosingTime => LosingTime(state),
+        EngineerIntent.IdealLap => IdealLap(state),
+        EngineerIntent.GetBestLapHistory => BestLapHistory(state),
+        EngineerIntent.GetFuelHistory => FuelHistory(state),
+        EngineerIntent.GetSessionReport => SessionReport.Build(state.Telemetry.TrackName, state.Telemetry.CarName, state.Telemetry.SessionKind, state.Laps).VoiceSummary,
         EngineerIntent.GetLapTimes => LapTimes(state),
         EngineerIntent.GetSessionInfo => SessionInfo(state),
         EngineerIntent.GetPosition => Position(state),
         EngineerIntent.GetBoxStatus => BoxStatus(state),
         EngineerIntent.VehicleControlUnsupported => "Não tenho comando para faróis ou outros controles do carro: a SDK do iRacing não expõe isso de forma documentada.",
-        EngineerIntent.Help => "Você pode perguntar quanto combustível tem, quantas voltas dá, se dá para terminar, quanto economizar, sua melhor volta ou sua posição. E pode falar comandos de box: coloca trinta litros, abastece até o fim, troca os pneus dianteiros, ativa o reparo rápido, limpa o para-brisa, ou limpa tudo.",
+        EngineerIntent.Help => "Você pode perguntar quanto combustível tem, quantas voltas dá, se dá para terminar, quanto economizar, onde está perdendo tempo, sua volta ideal, sua melhor volta guardada ou sua posição. E pode falar comandos de box: coloca trinta litros, abastece até o fim, troca os pneus dianteiros, ativa o reparo rápido, limpa o para-brisa, ou limpa tudo.",
         _ => "Não entendi. Experimente perguntar: quanto combustível tenho?",
     };
 
@@ -150,6 +156,99 @@ public static class EngineerSpeech
         return summary == "Nada marcado"
             ? "Nada marcado no box para o próximo pit stop."
             : $"Está marcado no box: {summary}.";
+    }
+
+    private static string LosingTime(RaceEngineerState s)
+    {
+        var laps = s.Laps.Where(l => l.Valid && l.LapTimeSec > 0).OrderBy(l => l.LapNumber).ToList();
+        if (laps.Count < 2)
+        {
+            return "Ainda preciso de pelo menos duas voltas válidas para comparar onde você está perdendo tempo.";
+        }
+
+        var best = laps.OrderBy(l => l.LapTimeSec).First();
+        var compared = laps[^1];
+        var usingLast = compared.LapNumber != best.LapNumber;
+        if (!usingLast) compared = laps[^2];
+
+        var cmp = DrivingPerformanceAnalyzer.Compare(best, compared);
+        var intro = usingLast
+            ? $"Comparando sua última volta, {RaceFormat.LapTime(compared.LapTimeSec)}, com sua melhor, {RaceFormat.LapTime(best.LapTimeSec)}"
+            : $"Sua última volta foi a sua melhor, {RaceFormat.LapTime(best.LapTimeSec)}. Comparando com a volta anterior, {RaceFormat.LapTime(compared.LapTimeSec)}";
+
+        if (cmp.WorstSector is null && cmp.WorstPointPct is null)
+        {
+            return $"{intro}: não encontrei uma perda concreta em setor nenhum.";
+        }
+
+        var text = cmp.WorstSector is { } sector
+            ? $"{intro}, a maior perda foi no {SessionReport.OrdinalSector(sector)} setor: {cmp.WorstSectorDeltaSec.ToString("0.00", PtBr)} segundo."
+            : $"{intro}, o tempo ficou {cmp.DeltaSec.ToString("0.00", PtBr)} segundo acima.";
+
+        if (cmp.WorstPointPct is { } pct)
+        {
+            text += $" No ponto {pct}% da volta você passou {RaceFormat.Number(cmp.WorstPointSpeedLossKmh, "0")} km/h mais lento do que na melhor.";
+        }
+
+        if (cmp.BrakeEarlierMeters is > 15)
+        {
+            text += $" Você começou a frear {RaceFormat.Number(cmp.BrakeEarlierMeters.Value, "0")} metros antes.";
+        }
+
+        if (cmp.ThrottleLaterSec is > 0.05)
+        {
+            text += $" E voltou a acelerar por completo {cmp.ThrottleLaterSec.Value.ToString("0.00", PtBr)} segundo depois.";
+        }
+
+        return text;
+    }
+
+    private static string IdealLap(RaceEngineerState s)
+    {
+        var ideal = DrivingPerformanceAnalyzer.IdealLap(s.Laps);
+        if (!ideal.HasData)
+        {
+            return "Ainda não tenho voltas válidas suficientes para montar a volta ideal.";
+        }
+
+        var sectors = string.Join(", ", ideal.BestSectorsSec.Select((time, i) => $"{SessionReport.OrdinalSector(i + 1)} setor em {RaceFormat.LapTime(time)}"));
+        return $"Sua volta ideal, somando os melhores setores, é {RaceFormat.LapTime(ideal.IdealTimeSec)}: {sectors}.";
+    }
+
+    private static string BestLapHistory(RaceEngineerState s)
+    {
+        var history = s.History;
+        if (history.BestLapSec is not { } best)
+        {
+            return "Ainda não tenho voltas guardadas neste circuito com este carro.";
+        }
+
+        var when = history.BestLapAt is { } at ? $" em {at.ToLocalTime():dd/MM}" : "";
+        var text = $"Sua melhor volta guardada neste circuito com este carro é {RaceFormat.LapTime(best)}{when}, entre {history.Laps} volta{(history.Laps == 1 ? "" : "s")}.";
+        var sessionBest = s.Laps.Where(l => l.Valid && l.LapTimeSec > 0).OrderBy(l => l.LapTimeSec).FirstOrDefault();
+        if (sessionBest is not null)
+        {
+            text += $" Nesta sessão a melhor é {RaceFormat.LapTime(sessionBest.LapTimeSec)}.";
+        }
+
+        return text;
+    }
+
+    private static string FuelHistory(RaceEngineerState s)
+    {
+        var history = s.History;
+        if (history.AverageFuelPerLap is not { } average)
+        {
+            return "Ainda não tenho consumo guardado para este carro nesta pista.";
+        }
+
+        var text = $"Seu consumo médio guardado com este carro é de {RaceFormat.Liters(average, "0.00")} por volta, em {history.Laps} volta{(history.Laps == 1 ? "" : "s")}.";
+        if (history.WorstSectorUsually is { } worst)
+        {
+            text += $" E você costuma perder mais tempo no {SessionReport.OrdinalSector(worst)} setor.";
+        }
+
+        return text;
     }
 
     private static string Position(RaceEngineerState s)

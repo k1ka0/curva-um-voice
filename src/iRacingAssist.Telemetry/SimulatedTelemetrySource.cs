@@ -25,6 +25,7 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, ICarCommandSend
     public const int TotalLaps = 12;
     public const double TrackLengthKm = 4.309;
     public const double TankLiters = 46.0;
+    private static readonly double[] SimSectors = { 0.0, 1.0 / 3.0, 2.0 / 3.0 };
 
     public SimulatedTelemetrySource(double timeScale = 1.0) : this(() => DateTime.UtcNow, timeScale)
     {
@@ -128,6 +129,7 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, ICarCommandSend
             TireCompound = _tireCompound,
             EngineWarnings = 0,
             TrackLengthKm = TrackLengthKm,
+            SectorStartPcts = SimSectors,
         };
     }
 

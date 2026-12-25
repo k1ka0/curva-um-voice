@@ -4,6 +4,7 @@
     <ProjectReference Include="..\iRacingAssist.Core\iRacingAssist.Core.csproj" />
     <ProjectReference Include="..\iRacingAssist.Telemetry\iRacingAssist.Telemetry.csproj" />
     <ProjectReference Include="..\iRacingAssist.Voice\iRacingAssist.Voice.csproj" />
+    <ProjectReference Include="..\iRacingAssist.History\iRacingAssist.History.csproj" />
   </ItemGroup>
 
   <ItemGroup>

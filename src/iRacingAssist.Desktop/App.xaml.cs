@@ -13,6 +13,13 @@ public partial class App : Application
         base.OnStartup(e);
 
         var options = StartOptions.Parse(e.Args);
+        if (!string.IsNullOrWhiteSpace(options.ImportIbtPath))
+        {
+            var code = IbtCli.Run(options.ImportIbtPath);
+            Shutdown(code);
+            return;
+        }
+
         _host = new AppHost(options);
         DispatcherUnhandledException += OnUnhandled;
 

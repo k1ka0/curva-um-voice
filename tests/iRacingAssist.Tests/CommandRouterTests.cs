@@ -87,7 +87,7 @@ AutoChatStr5=Sorry!$
     [Fact]
     public void FraseDesconhecida_NaoEntendido()
     {
-        var result = Build().Route("Onde estou perdendo tempo?");
+        var result = Build().Route("Fala alguma coisa aleatória aqui");
 
         Assert.False(result.Understood);
         Assert.Contains("Não entendi", result.Answer);

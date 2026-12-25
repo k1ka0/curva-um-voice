@@ -91,11 +91,21 @@ texto/fala -> IntentParser (perguntas) --casou--> EngineerSpeech -> resposta
 - `WindowsRecognizer` — ditado `DictationGrammar` em pt-BR; `IsAvailable` falso e mensagem clara quando o pacote de Fala não existe.
 - `SpeechSupport` — sondagem do que a máquina tem (vozes e reconhecedores), sem lançar exceção.
 
+### iRacingAssist.History (net10.0, Microsoft.Data.Sqlite 11)
+- `LapHistoryStore`: banco `history.db` (sessions / laps / lap_points), resumo por carro+pista (melhor volta, consumo médio, setor onde costuma perder) e consulta de voltas válidas.
+- Gravado na thread do poller (fora da UI): `AppHost.TrackHistory` → `LapRecorder.Observe` → `SaveLap` quando a volta fecha.
+
 ### iRacingAssist.Desktop (net10.0-windows, WPF)
 - `Services/AppHost` — composição manual (config, Serilog, serviço, router, voz, poller) e troca da fonte em tempo de execução (demonstração ↔ iRacing).
 - `ViewModels/MainViewModel` — estado da tela; recebe o snapshot e formata; comanda escuta, pergunta digitada, teste de voz e alternância de modo.
 - `MainWindow` — tema escuro, barra de título escura (DWM), hotkey global `Ctrl+Shift+E` (`RegisterHotKey`), Enter no campo de texto.
 - `Theme/WindowTheme` — `DwmSetWindowAttribute` 20/35.
+
+### Análise de pilotagem (v0.4, em Core/Analysis)
+- `LapRecorder`: perfil de 101 pontos + setores oficiais; volta só é válida se gravada desde o início e sem rua de box; ressincroniza o tempo quando a SDK ainda devolve o tempo da volta anterior logo após cruzar a linha.
+- `DrivingPerformanceAnalyzer`: comparação volta a volta (setores, ponto de maior perda de velocidade, freada antecipada em metros, atraso de aceleração em segundos), volta ideal, setor habitual pior.
+- `SessionReport`: resumo falado + markdown.
+- `IbtFile`/`IbtImporter` (Telemetry): leitura de `.ibt` mapeado em memória (header 112 B, diskSubHeader 32 B, varHeaders 144 B, YAML, quadros de `bufLen`).
 
 ## Conformidade
 

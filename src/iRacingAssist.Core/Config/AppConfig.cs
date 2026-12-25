@@ -21,6 +21,9 @@ public sealed class AppConfig
     /// <summary>Nome do dispositivo de saida da voz ("" = padrao do Windows).</summary>
     public string OutputDevice { get; set; } = "";
 
+    /// <summary>Grava voltas e perfis no SQLite (%LOCALAPPDATA%\iRacingAssistAI\history.db).</summary>
+    public bool HistoryEnabled { get; set; } = true;
+
     /// <summary>Arquivo do modelo Whisper dentro de %LOCALAPPDATA%\iRacingAssistAI\models ("" = padrao).</summary>
     public string WhisperModel { get; set; } = "";
     public bool StartInDemo { get; set; }

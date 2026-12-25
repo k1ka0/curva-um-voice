@@ -15,6 +15,7 @@ public enum SourceMode
     Disconnected,
     IRacing,
     Demo,
+    Ibt,
 }
 
 /// <summary>
@@ -80,4 +81,7 @@ public sealed record TelemetrySnapshot
     public int? TireCompound { get; init; }
     public int? EngineWarnings { get; init; }
     public double? TrackLengthKm { get; init; }
+
+    /// <summary>Inicios oficiais dos setores (SplitTimeInfo.Sectors), em pct da volta. Null = usar tercos.</summary>
+    public double[]? SectorStartPcts { get; init; }
 }

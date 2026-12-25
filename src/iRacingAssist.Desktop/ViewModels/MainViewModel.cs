@@ -1,5 +1,8 @@
 using System.Windows;
 using System.Windows.Threading;
+using System.IO;
+using iRacingAssist.Core.Alerts;
+using iRacingAssist.Core.Analysis;
 using iRacingAssist.Core.Commands;
 using iRacingAssist.Core.Config;
 using iRacingAssist.Core.Engineer;
@@ -19,6 +22,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly AppHost _host;
     private bool _listeningByPtt;
+    private bool _checkeredSeen;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _listenTimer;
     private readonly DispatcherTimer _speechTimer;
@@ -182,19 +186,21 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ApplySnapshot(TelemetrySnapshot s)
     {
-        _state = _host.Engineer.Process(s);
+        _state = _host.Engineer.Process(s, _host.Recorder.Laps, _host.HistorySummary);
         var fuel = _state.Fuel;
 
         ConnectionKey = s.Mode switch
         {
             SourceMode.Demo => "demo",
             SourceMode.IRacing => "live",
+            SourceMode.Ibt => "demo",
             _ => "off",
         };
         ConnectionText = s.Mode switch
         {
             SourceMode.Demo => "MODO DEMONSTRAÇÃO",
             SourceMode.IRacing => "CONECTADO AO IRACING",
+            SourceMode.Ibt => "ARQUIVO .IBT",
             _ => "AGUARDANDO O IRACING",
         };
         DemoBannerVisibility = s.Mode == SourceMode.Demo ? Visibility.Visible : Visibility.Collapsed;
@@ -229,6 +235,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         _host.Commands.OnSnapshot(s);
         UpdateBoxState(s);
+
+        PublishReportOnCheckered(s);
 
         foreach (var alert in _host.Alerts.Evaluate(_state, DateTimeOffset.Now))
         {
@@ -422,6 +430,43 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         VoiceDetailText = "Ouvindo… fale agora.";
     }
 
+    /// <summary>Ao ver a bandeira quadriculada, gera o relatorio pos-sessao: arquivo markdown + resumo falado.</summary>
+    private void PublishReportOnCheckered(TelemetrySnapshot s)
+    {
+        var checkered = (s.Flags & FlagNames.Checkered) != 0;
+        if (!checkered)
+        {
+            _checkeredSeen = false;
+            return;
+        }
+
+        if (_checkeredSeen) return;
+        _checkeredSeen = true;
+
+        try
+        {
+            var report = WriteReportFile(s);
+            ShowAlert(report.VoiceSummary);
+            _host.Scheduler.Enqueue(report.VoiceSummary, AlertSeverity.Important, DateTimeOffset.Now);
+        }
+        catch (Exception ex)
+        {
+            _host.Logger.Warning(ex, "Falha ao gerar o relatório pós-sessão");
+        }
+    }
+
+    private SessionReport WriteReportFile(TelemetrySnapshot s)
+    {
+        var report = SessionReport.Build(s.TrackName, s.CarName, s.SessionKind, _host.Recorder.Laps);
+        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "iRacingAssistAI", "relatorios");
+        Directory.CreateDirectory(directory);
+        var file = Path.Combine(directory, $"relatorio-{DateTime.Now:yyyyMMdd-HHmmss}.md");
+        File.WriteAllText(file, report.Markdown);
+        _host.Logger.Information("Relatório pós-sessão: {File} | {Summary}", file, report.VoiceSummary);
+        return report;
+    }
+
     private void ShowAlert(string text)
     {
         LastAlertText = text;
@@ -591,6 +636,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         QuestionText = "";
         _host.Logger.Information("Comando [{Intent}] {Text} -> {Answer}", result.Intent, LastCommandText, result.Answer);
         _host.Synth.Speak(result.Answer);
+        if (result.Intent == EngineerIntent.GetSessionReport)
+        {
+            try
+            {
+                WriteReportFile(_state.Telemetry);
+            }
+            catch (Exception ex)
+            {
+                _host.Logger.Warning(ex, "Falha ao gravar o relatório em arquivo");
+            }
+        }
     }
 
     private void TestVoice()

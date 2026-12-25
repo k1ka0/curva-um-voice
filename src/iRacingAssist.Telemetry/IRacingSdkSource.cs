@@ -26,6 +26,7 @@ public sealed class IRacingSdkSource : ITelemetrySource, IDisposable
     private int _varBufBase;
     private int _bufLen;
     private int _numBuf;
+    private double[]? _sectorStarts;
     private int _lastSessionInfoUpdate = -1;
     private SessionYaml? _session;
     private DateTime _lastOpenAttempt = DateTime.MinValue;
@@ -142,6 +143,9 @@ public sealed class IRacingSdkSource : ITelemetrySource, IDisposable
                 view.ReadArray(offset, buffer, 0, len);
                 var yaml = Encoding.UTF8.GetString(buffer).TrimEnd('\0');
                 _session = SessionYaml.Parse(yaml);
+                _sectorStarts = _session?.SplitTimeInfo?.Sectors is { Count: >= 2 } sectors
+                    ? sectors.OrderBy(x => x.SectorStartPct).Select(x => x.SectorStartPct).ToArray()
+                    : null;
             }
         }
 
@@ -291,6 +295,7 @@ public sealed class IRacingSdkSource : ITelemetrySource, IDisposable
             TireCompound = I("PlayerTireCompound"),
             EngineWarnings = I("EngineWarnings"),
             TrackLengthKm = ParseTrackLengthKm(session?.WeekendInfo?.TrackLength),
+            SectorStartPcts = _sectorStarts,
         };
     }
 

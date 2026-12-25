@@ -1,7 +1,9 @@
 using System.IO;
 using iRacingAssist.Core.Alerts;
+using iRacingAssist.Core.Analysis;
 using iRacingAssist.Core.Commands;
 using iRacingAssist.Core.Config;
+using iRacingAssist.History;
 using iRacingAssist.Core.Engineer;
 using iRacingAssist.Core.Strategy;
 using iRacingAssist.Core.Telemetry;
@@ -16,9 +18,14 @@ public sealed class AppHost : IDisposable
 {
     private readonly ILogger _logger;
     private readonly SwitchableSender _sender = new();
+    private readonly LapHistoryStore? _history;
+    private LapRecorder _recorder = new();
+    private long? _historySessionId;
+    private string _historySessionKey = "";
     private readonly ChatMacroLibrary _macros;
     private TelemetryPoller? _poller;
     private bool _isDemo;
+    private readonly double _timeScale;
 
     private DateTime _lastElevationCheck = DateTime.MinValue;
     private bool? _simElevated;
@@ -71,6 +78,19 @@ public sealed class AppHost : IDisposable
         _logger.Information("Reconhecimento: {RecStatus}", Recognizer.StatusMessage);
         _logger.Information("Atalhos de chat do app.ini: {Count} ({Slots})", _macros.Count, string.Join(",", _macros.Slots.Keys.OrderBy(x => x)));
 
+        if (Config.HistoryEnabled)
+        {
+            try
+            {
+                _history = new LapHistoryStore();
+                _logger.Information("Histórico: {Path}", _history.DatabasePath);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Histórico indisponível; seguindo sem gravar voltas");
+            }
+        }
+
         Ptt = new PushToTalkService();
         var parsedBinding = PttBinding.Parse(Config.PttBinding);
         Ptt.ApplyBinding(parsedBinding.Kind != PttKind.None ? parsedBinding : PttBinding.Default);
@@ -83,6 +103,7 @@ public sealed class AppHost : IDisposable
         Ptt.Install();
         _logger.Information("Push-to-talk: {Binding}", Ptt.Binding.Display);
 
+        _timeScale = options.TimeScale;
         _isDemo = options.Demo || Config.StartInDemo;
         StartPoller();
     }
@@ -91,6 +112,11 @@ public sealed class AppHost : IDisposable
     public FuelMemoryStore Memory { get; }
     public RaceEngineerService Engineer { get; }
     public RaceAlertManager Alerts { get; } = new();
+
+    /// <summary>Perfis de volta da sessao atual (alimentado na thread do poller).</summary>
+    public LapRecorder Recorder => _recorder;
+    public LapHistorySummary HistorySummary { get; private set; } = new();
+    public event Action<LapRecord>? LapRecorded;
     public SpeechScheduler Scheduler { get; } = new();
     public PitCommandDispatcher Commands { get; }
     public CommandRouter Router { get; }
@@ -191,7 +217,7 @@ public sealed class AppHost : IDisposable
         ITelemetrySource source;
         if (_isDemo)
         {
-            var simulated = new SimulatedTelemetrySource();
+            var simulated = new SimulatedTelemetrySource(_timeScale);
             source = simulated;
             _sender.Inner = simulated;
         }
@@ -208,7 +234,95 @@ public sealed class AppHost : IDisposable
         _logger.Information("Fonte de telemetria: {Mode}", source.Mode);
     }
 
-    private void OnUpdated(TelemetrySnapshot snapshot) => SnapshotArrived?.Invoke(snapshot);
+    private void OnUpdated(TelemetrySnapshot snapshot)
+    {
+        if (Config.HistoryEnabled)
+        {
+            try
+            {
+                TrackHistory(snapshot);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Falha ao gravar o histórico da volta");
+            }
+        }
+
+        SnapshotArrived?.Invoke(snapshot);
+    }
+
+    /// <summary>Grava cada volta fechada no SQLite e mantem vivo o recorder da sessao (roda na thread do poller).</summary>
+    private void TrackHistory(TelemetrySnapshot snapshot)
+    {
+        if (snapshot.Mode == SourceMode.Disconnected)
+        {
+            CloseHistorySession();
+            return;
+        }
+
+        var key = $"{snapshot.Mode}|{snapshot.TrackName}|{snapshot.CarName}|{snapshot.SessionKind}";
+        if (key != _historySessionKey)
+        {
+            CloseHistorySession();
+            _historySessionKey = key;
+            _recorder = new LapRecorder(snapshot.SectorStartPcts);
+            _historySessionId = _history?.StartSession(DateTimeOffset.Now, snapshot.TrackName, snapshot.CarName,
+                snapshot.SessionKind.ToString(), snapshot.Mode.ToString());
+            RefreshHistorySummary(snapshot);
+            _logger.Information("Histórico: sessão iniciada ({Key}) id={Id}", key, _historySessionId);
+        }
+
+        var lap = _recorder.Observe(snapshot);
+        if (lap is null) return;
+
+        if (_history is not null && _historySessionId is { } id)
+        {
+            _history.SaveLap(id, lap);
+        }
+
+        RefreshHistorySummary(snapshot);
+        LapRecorded?.Invoke(lap);
+        _logger.Information("Volta gravada: #{Number} {Time} s válida={Valid} combustível={Fuel}",
+            lap.LapNumber, lap.LapTimeSec, lap.Valid, lap.FuelUsedLiters);
+    }
+
+    private void RefreshHistorySummary(TelemetrySnapshot snapshot)
+    {
+        if (_history is null)
+        {
+            HistorySummary = new LapHistorySummary();
+            return;
+        }
+
+        try
+        {
+            HistorySummary = _history.Summary(snapshot.CarName, snapshot.TrackName);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Falha ao consultar o histórico");
+        }
+    }
+
+    private void CloseHistorySession()
+    {
+        if (_historySessionId is { } id && _history is not null)
+        {
+            var laps = _recorder.Laps;
+            var best = laps.Where(l => l.Valid && l.LapTimeSec > 0).Select(l => (double?)l.LapTimeSec).Min();
+            try
+            {
+                _history.EndSession(id, DateTimeOffset.Now, laps.Count, best);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Falha ao encerrar a sessão no histórico");
+            }
+        }
+
+        _historySessionId = null;
+        _historySessionKey = "";
+    }
 
     private void OnFailed(Exception ex)
     {
@@ -225,6 +339,8 @@ public sealed class AppHost : IDisposable
             _poller.Dispose();
         }
 
+        CloseHistorySession();
+        _history?.Dispose();
         Memory.Save();
         Ptt.Dispose();
         Synth.Dispose();

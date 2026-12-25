@@ -1,3 +1,4 @@
+using iRacingAssist.Core.Analysis;
 using iRacingAssist.Core.Strategy;
 using iRacingAssist.Core.Telemetry;
 
@@ -8,6 +9,12 @@ public sealed record RaceEngineerState
 {
     public TelemetrySnapshot Telemetry { get; init; } = new();
     public FuelPlan Fuel { get; init; } = new();
+
+    /// <summary>Voltas gravadas nesta sessao (perfil de 101 pontos + setores).</summary>
+    public IReadOnlyList<LapRecord> Laps { get; init; } = Array.Empty<LapRecord>();
+
+    /// <summary>Resumo do historico guardado para este carro nesta pista.</summary>
+    public LapHistorySummary History { get; init; } = new();
 }
 
 public sealed class RaceEngineerService
@@ -28,7 +35,7 @@ public sealed class RaceEngineerService
 
     public RaceEngineerState State { get; private set; }
 
-    public RaceEngineerState Process(TelemetrySnapshot snapshot)
+    public RaceEngineerState Process(TelemetrySnapshot snapshot, IReadOnlyList<LapRecord>? laps = null, LapHistorySummary? history = null)
     {
         var key = FuelMemoryStore.KeyFor(snapshot.CarName, snapshot.TrackName);
         if (key != _sessionKey)
@@ -56,6 +63,8 @@ public sealed class RaceEngineerService
         {
             Telemetry = snapshot,
             Fuel = FuelPlanCalculator.Compute(snapshot, _fuelTracker, _marginLaps, memoryAvg, memoryCount),
+            Laps = laps ?? Array.Empty<LapRecord>(),
+            History = history ?? new LapHistorySummary(),
         };
         return State;
     }
