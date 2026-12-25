@@ -1,0 +1,70 @@
+# Arquitetura — iRacing Assist AI
+
+## Decisões que valem para todo o projeto
+
+1. **Somente leitura da SDK oficial.** Memória compartilhada `Local\IRSDKMemMapFileName`, evento `Local\IRSDKDataValidEvent` (reservado), broadcast documentado para comandos. Sem injeção de DLL, sem escrever memória, sem engenharia reversa. O Sporting Code (8.1.1.2) proíbe automatizar volante, freio ou acelerador: o assistente nunca toca nisso.
+2. **Determinístico primeiro, LLM depois.** Os comandos operacionais passam por `IntentParser` (regras, sem modelo). O LLM, quando entrar (v0.5), só vai classificar intenção e explicar — nunca executa ação e nunca inventa número: todo valor vem de `RaceEngineerState`.
+3. **Voz do Windows (System.Speech).** Sem dependências externas de STT/TTS. Sintetizador SAPI com voz pt-BR; reconhecimento por ditado SAPI, que depende do pacote de Fala pt-BR. Toda a voz fica atrás de `ISpeechSynthesizer` / `ISpeechRecognizer`, então Whisper/Piper podem entrar depois sem tocar no resto.
+4. **Quatro projetos, não dez.** `Core`, `Telemetry`, `Voice`, `Desktop`. Cada projeto a mais é DI, referência e build para manter; a modularidade está nas pastas e nos contratos.
+5. **A janela é burra.** Cálculo, intenção e frase ficam em `Core`, testados sem WPF. `MainViewModel` só formata para exibição.
+6. **Nada de número inventado.** Variável ausente na SDK → `null` → a tela mostra "—" e a frase diz que não tem o dado.
+
+## Fluxo
+
+```
+iRacing (memória compartilhada)               SimulatedTelemetrySource (--demo)
+             |                                            |
+             +------------------> ITelemetrySource <------+
+                                     |
+                        TelemetryPoller (thread próprio, 10 Hz, BelowNormal)
+                                     |
+                          TelemetrySnapshot (record imutável)
+                                     |
+                    RaceEngineerService.Process  --> FuelTracker (consumo por volta)
+                                     |            --> FuelPlanCalculator (autonomia, veredito)
+                                 RaceEngineerState
+                                     |
+              +----------------------+----------------------+
+              |                                             |
+     MainViewModel (WPF, Dispatcher)              CommandRouter
+              |                                    | IntentParser (texto -> intenção)
+        painel Bound                              | EngineerSpeech (intenção + estado -> frase)
+              |                                    |
+              +--- botão "Ouvir" / Ctrl+Shift+E ---> ISpeechRecognizer (WindowsRecognizer)
+                                                   |
+                                              ISpeechSynthesizer (WindowsSynthesizer) -> alto-falante
+```
+
+## Projetos
+
+### iRacingAssist.Core (net10.0)
+- `Telemetry/TelemetrySnapshot` — leitura instantânea, todos os campos anuláveis. `FlagNames` traduz as bandeiras (`irsdk_Flags`).
+- `Strategy/FuelTracker` — observa `(FuelLiters, Lap, OnPitRoad)`; mede o consumo no cruzamento de linha; descarta volta com reabastecimento, pit ou consumo < 0,05 L; janela das últimas 10 voltas; mediana, média, máximo.
+- `Strategy/FuelPlanCalculator` — autonomia (`floor(fuel / mediana)`), voltas restantes (por voltas, por total−volta atual, ou por tempo/volta estimada), combustível necessário `(voltas + margem) × mediana`, veredito `Enough / Marginal / NotEnough / Unknown`.
+- `Engineer/RaceEngineerService` — mantém o `FuelTracker` e publica `RaceEngineerState`.
+- `Commands/IntentParser` — normaliza (minúsculas, sem acento, sem pontuação) e casa frases em ordem de prioridade. Comandos de pit e de controles do carro caem em intenções próprias, respondidas como não disponíveis.
+- `Commands/EngineerSpeech` — frases em pt-BR com números no formato brasileiro (`18,5 litros`, `1:33.104`). Nega quando não há dado.
+- `Formatting/RaceFormat` — formatação pt-BR; `Config/AppConfig` — JSON em `%LOCALAPPDATA%\iRacingAssistAI`.
+
+### iRacingAssist.Telemetry (net10.0-windows)
+- `IRacingSdkSource` — abre a memória compartilhada, lê o cabeçalho, **descobre o layout** (`irsdk_header` clássico com `varBuf` em 44, ou estendido com `curBufTickCount` + `curBuf` em 48), lê os `varHeader` por nome (nunca por offset fixo), recarrega o YAML `SessionInfo` quando `sessionInfoUpdate` muda, copia a linha do buffer atual e monta o snapshot. Reconexão: nova tentativa a cada 2 s quando a memória não existe.
+- `SessionYaml` — POCOs com `YamlDotNet` e `IgnoreUnmatchedProperties`; campos ausentes não quebram.
+- `SimulatedTelemetrySource` — corrida de 12 voltas em Interlagos, 93 s/volta, 2,4 L/volta, 28 L iniciais; relógio injetável para testes determinísticos. **Sempre** `Mode = Demo`.
+- `TelemetryPoller` — thread `BelowNormal`, intervalo 100 ms, publica o snapshot; exceção vira evento `Failed` e o app continua.
+
+### iRacingAssist.Voice (net10.0-windows, System.Speech 10.0.0)
+- `WindowsSynthesizer` — escolhe a voz pt-BR instalada (ou a preferida da configuração), `SpeakAsync` com cancelamento da fala anterior, volume e velocidade.
+- `WindowsRecognizer` — ditado `DictationGrammar` em pt-BR; `IsAvailable` falso e mensagem clara quando o pacote de Fala não existe.
+- `SpeechSupport` — sondagem do que a máquina tem (vozes e reconhecedores), sem lançar exceção.
+
+### iRacingAssist.Desktop (net10.0-windows, WPF)
+- `Services/AppHost` — composição manual (config, Serilog, serviço, router, voz, poller) e troca da fonte em tempo de execução (demonstração ↔ iRacing).
+- `ViewModels/MainViewModel` — estado da tela; recebe o snapshot e formata; comanda escuta, pergunta digitada, teste de voz e alternância de modo.
+- `MainWindow` — tema escuro, barra de título escura (DWM), hotkey global `Ctrl+Shift+E` (`RegisterHotKey`), Enter no campo de texto.
+- `Theme/WindowTheme` — `DwmSetWindowAttribute` 20/35.
+
+## Conformidade
+
+- Termos do iRacing: `https://www.iracing.com/legal/` (ToU/EULA) e o artigo de suporte "Third-Party Development: Please Review the iRacing Terms". O iRacing não pré-aprova apps; a responsabilidade é do autor.
+- Sporting Code 8.1.1.2 ("Automated Driving Inputs") — nada de volante, freio, acelerador, embreagem ou câmbio.
+- Pit commands do broadcast só funcionam com o piloto dentro do carro (comentário oficial em `irsdk_defines.h`).

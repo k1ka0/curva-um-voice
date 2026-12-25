@@ -1,0 +1,50 @@
+using System.Text.Json;
+
+namespace iRacingAssist.Core.Config;
+
+public sealed class AppConfig
+{
+    public double MarginLaps { get; set; } = 0.5;
+    public int SpeechVolume { get; set; } = 80;
+    public int SpeechRate { get; set; } = 0;
+    public string VoiceName { get; set; } = "";
+    public string ActiveListenKey { get; set; } = "Ctrl+Shift+E";
+    public bool StartInDemo { get; set; }
+    public int ListenSeconds { get; set; } = 6;
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNameCaseInsensitive = true,
+    };
+
+    public static string DefaultPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iRacingAssistAI", "configuracoes.json");
+
+    public static AppConfig Load(string? path = null)
+    {
+        var file = path ?? DefaultPath;
+        try
+        {
+            if (File.Exists(file))
+            {
+                var parsed = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(file), Options);
+                if (parsed is not null) return parsed;
+            }
+        }
+        catch (Exception)
+        {
+            // Configuracao invalida cai nos padroes; o chamador registra no log.
+        }
+
+        return new AppConfig();
+    }
+
+    public void Save(string? path = null)
+    {
+        var file = path ?? DefaultPath;
+        var dir = Path.GetDirectoryName(file);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        File.WriteAllText(file, JsonSerializer.Serialize(this, Options));
+    }
+}

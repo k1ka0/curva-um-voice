@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/iRacingAssist.Core/iRacingAssist.Core.csproj" />
+    <Project Path="src/iRacingAssist.Desktop/iRacingAssist.Desktop.csproj" />
+    <Project Path="src/iRacingAssist.Telemetry/iRacingAssist.Telemetry.csproj" />
+    <Project Path="src/iRacingAssist.Voice/iRacingAssist.Voice.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/iRacingAssist.Tests/iRacingAssist.Tests.csproj" />
+  </Folder>
+</Solution>
