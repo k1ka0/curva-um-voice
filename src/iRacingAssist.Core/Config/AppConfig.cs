@@ -9,6 +9,9 @@ public sealed class AppConfig
     public int SpeechRate { get; set; } = 0;
     public string VoiceName { get; set; } = "";
     public string ActiveListenKey { get; set; } = "Ctrl+Shift+E";
+
+    /// <summary>Push-to-talk: "key|VK|Nome|mods" ou "joy|indice|botao|nome". Vazio = so o botao Ouvir.</summary>
+    public string PttBinding { get; set; } = "";
     public bool RadioEffect { get; set; } = true;
     public bool RadioBeeps { get; set; } = true;
 

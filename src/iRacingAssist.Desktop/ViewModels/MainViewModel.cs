@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using iRacingAssist.Core.Commands;
+using iRacingAssist.Core.Config;
 using iRacingAssist.Core.Engineer;
 using iRacingAssist.Core.Formatting;
 using iRacingAssist.Core.Strategy;
@@ -17,6 +18,7 @@ namespace iRacingAssist.Desktop.ViewModels;
 public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly AppHost _host;
+    private bool _listeningByPtt;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _listenTimer;
     private RaceEngineerState _state = new();
@@ -42,9 +44,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         NextInputCommand = new RelayCommand(_ => CycleInput(1));
         PrevOutputCommand = new RelayCommand(_ => CycleOutput(-1));
         NextOutputCommand = new RelayCommand(_ => CycleOutput(1));
+        PttCommand = new RelayCommand(_ => TogglePttCapture());
+        ClearPttCommand = new RelayCommand(_ => ClearPtt());
 
         InputDeviceText = _host.InputDeviceName;
         OutputDeviceText = _host.OutputDeviceName;
+        PttText = _host.Ptt.Binding.Display;
+
+        _host.Ptt.Pressed += OnPttPressed;
+        _host.Ptt.Released += OnPttReleased;
+        _host.Ptt.CaptureCompleted += OnPttCaptured;
+        _host.Ptt.CaptureCancelled += OnPttCaptureCancelled;
 
         ApplySnapshot(_state.Telemetry);
         RefreshVoiceStatus();
@@ -58,6 +68,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand NextInputCommand { get; }
     public RelayCommand PrevOutputCommand { get; }
     public RelayCommand NextOutputCommand { get; }
+    public RelayCommand PttCommand { get; }
+    public RelayCommand ClearPttCommand { get; }
 
     // --- Cabecalho / conexao ---
     private string _connectionKey = "off";
@@ -128,6 +140,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string InputDeviceText { get => _inputDeviceText; private set => Set(ref _inputDeviceText, value); }
     private string _outputDeviceText = "Padrão do Windows";
     public string OutputDeviceText { get => _outputDeviceText; private set => Set(ref _outputDeviceText, value); }
+    private string _pttText = "não definido";
+    public string PttText { get => _pttText; private set => Set(ref _pttText, value); }
+    private string _pttButtonText = "Definir";
+    public string PttButtonText { get => _pttButtonText; private set => Set(ref _pttButtonText, value); }
     private string _voiceDetailText = "";
     public string VoiceDetailText { get => _voiceDetailText; private set => Set(ref _voiceDetailText, value); }
     private Visibility _listeningVisibility = Visibility.Collapsed;
@@ -351,37 +367,150 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OutputDeviceText = _host.OutputDeviceName;
     }
 
+    /// <summary>Botao Ouvir: alterna uma janela de escuta de ListenSeconds.</summary>
     public void ToggleListening()
     {
-        if (_host.Recognizer.IsListening)
+        if (_host.Recognizer.IsListening && !_listeningByPtt)
         {
             StopListening("Escuta encerrada.");
             return;
         }
 
-        _host.Recognizer.Start();
-        if (_host.Recognizer.IsListening)
+        StartListening(TimeSpan.FromSeconds(Math.Max(1, _host.Config.ListenSeconds)), byPtt: false);
+    }
+
+    private void StartListening(TimeSpan window, bool byPtt)
+    {
+        if (!_host.Recognizer.IsListening)
         {
-            _listenTimer.Stop();
-            _listenTimer.Start();
-            ListeningVisibility = Visibility.Visible;
-            VoiceDetailText = "Ouvindo… fale agora.";
+            _host.Recognizer.Start();
         }
+
+        if (!_host.Recognizer.IsListening) return;
+
+        _listeningByPtt = byPtt;
+        _listenTimer.Stop();
+        _listenTimer.Interval = window;
+        _listenTimer.Start();
+        ListeningVisibility = Visibility.Visible;
+        VoiceDetailText = "Ouvindo… fale agora.";
     }
 
     private void StopListening(string message)
     {
         _listenTimer.Stop();
+        _listeningByPtt = false;
         if (_host.Recognizer.IsListening) _host.Recognizer.Stop();
         ListeningVisibility = Visibility.Collapsed;
         if (_host.Recognizer.IsAvailable) VoiceDetailText = message;
+    }
+
+    // --- Push-to-talk configurable (segurar = falar, soltar = parar) ---
+
+    private DateTime _pttPressedAt;
+    private bool _pttStartedListening;
+
+    private void OnPttPressed()
+    {
+        _dispatcher.BeginInvoke(() =>
+        {
+            if (_host.Ptt.IsCapturing) return;
+            if (!_host.Recognizer.IsAvailable)
+            {
+                _host.Recognizer.Start();   // dispara a mensagem de indisponivel
+                return;
+            }
+
+            _pttPressedAt = DateTime.UtcNow;
+            _pttStartedListening = !_host.Recognizer.IsListening;
+
+            // teto de seguranca: se o "soltar" se perder, a escuta nao fica aberta para sempre
+            StartListening(TimeSpan.FromSeconds(60), byPtt: true);
+            _host.Logger.Information("PTT pressionado ({Binding})", _host.Ptt.Binding.Display);
+        });
+    }
+
+    /// <summary>
+    /// Segurar e soltar: para de escutar quando o botao sobe.
+    /// Toque curto (menos de 350 ms): alterna — a escuta continua pela janela normal (ListenSeconds)
+    /// e um novo toque encerra. Serve tanto para botao do volante quanto para tecla.
+    /// </summary>
+    private void OnPttReleased()
+    {
+        _dispatcher.BeginInvoke(() =>
+        {
+            var held = DateTime.UtcNow - _pttPressedAt;
+            if (held < TimeSpan.FromMilliseconds(350))
+            {
+                if (_pttStartedListening)
+                {
+                    _listeningByPtt = false;
+                    _listenTimer.Stop();
+                    _listenTimer.Interval = TimeSpan.FromSeconds(Math.Max(1, _host.Config.ListenSeconds));
+                    _listenTimer.Start();
+                    VoiceDetailText = "Ouvindo… fale agora.";
+                    return;
+                }
+
+                StopListening("Escuta encerrada.");
+                return;
+            }
+
+            if (!_listeningByPtt) return;
+            StopListening("Escuta encerrada.");
+        });
+    }
+
+    private void TogglePttCapture()
+    {
+        if (_host.Ptt.IsCapturing)
+        {
+            _host.Ptt.CancelCapture();
+            return;
+        }
+
+        _host.Ptt.BeginCapture();
+        PttButtonText = "Cancelar";
+        PttText = "Pressione a tecla ou o botão do volante… (Esc cancela)";
+        VoiceDetailText = "Aguardando a tecla ou o botão do volante…";
+    }
+
+    private void OnPttCaptured(PttBinding binding)
+    {
+        _dispatcher.BeginInvoke(() =>
+        {
+            _host.SetPttBinding(binding);
+            PttButtonText = "Definir";
+            PttText = binding.Display;
+            VoiceDetailText = $"Push-to-talk: {binding.Display}. Segure para falar.";
+            if (_host.Recognizer.IsListening) _host.Recognizer.Stop();
+        });
+    }
+
+    private void OnPttCaptureCancelled()
+    {
+        _dispatcher.BeginInvoke(() =>
+        {
+            PttButtonText = "Definir";
+            PttText = _host.Ptt.Binding.Display;
+            VoiceDetailText = "Captura do push-to-talk cancelada.";
+        });
+    }
+
+    private void ClearPtt()
+    {
+        if (_host.Ptt.IsCapturing) _host.Ptt.CancelCapture();
+        _host.SetPttBinding(PttBinding.None);
+        PttText = _host.Ptt.Binding.Display;
+        PttButtonText = "Definir";
+        VoiceDetailText = "Push-to-talk removido: use o botão Ouvir para falar.";
     }
 
     private void OnRecognized(string text)
     {
         _dispatcher.BeginInvoke(() =>
         {
-            StopListening("Escuta encerrada.");
+            // nao encerra a escuta: no hold-to-talk o piloto pode falar varias frases antes de soltar
             Ask(text);
         });
     }
@@ -429,6 +558,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _listenTimer.Stop();
         _host.SnapshotArrived -= OnSnapshotArrived;
         _host.Commands.Changed -= OnCommandFeedback;
+        _host.Ptt.Pressed -= OnPttPressed;
+        _host.Ptt.Released -= OnPttReleased;
+        _host.Ptt.CaptureCompleted -= OnPttCaptured;
+        _host.Ptt.CaptureCancelled -= OnPttCaptureCancelled;
         _host.Recognizer.Recognized -= OnRecognized;
         _host.Recognizer.Failed -= OnRecognizerFailed;
     }

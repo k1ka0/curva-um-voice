@@ -108,6 +108,18 @@ public sealed class VadSegmenter
         _totalFrames = 0;
     }
 
+    /// <summary>
+    /// Encerra a escuta: devolve o trecho em andamento (hold-to-talk solta o botao antes de completar
+    /// o silencio final). Retorna null se nada com fala suficiente foi acumulado.
+    /// </summary>
+    public float[]? Flush()
+    {
+        if (!IsSpeaking) return null;
+        var segment = _speechFrames >= _minSpeechFrames && _segment.Count > 0 ? _segment.ToArray() : null;
+        Reset();
+        return segment;
+    }
+
     private static double Rms(ReadOnlySpan<float> frame)
     {
         double sum = 0;

@@ -133,6 +133,12 @@ public sealed class WhisperRecognizer : ISpeechRecognizer
         DisposeWaveIn();
         IsListening = false;
         StatusMessage = "Reconhecimento pronto (Whisper local, pt-BR)";
+
+        // hold-to-talk: solta o botao antes do silencio final do VAD -> transcreve o que foi gravado
+        if (_vad.Flush() is { } pending)
+        {
+            QueueTranscription(pending);
+        }
     }
 
     private void DisposeWaveIn()

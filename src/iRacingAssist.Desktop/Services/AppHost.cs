@@ -70,6 +70,18 @@ public sealed class AppHost : IDisposable
         _logger.Information("Reconhecimento: {RecStatus}", Recognizer.StatusMessage);
         _logger.Information("Atalhos de chat do app.ini: {Count} ({Slots})", _macros.Count, string.Join(",", _macros.Slots.Keys.OrderBy(x => x)));
 
+        Ptt = new PushToTalkService();
+        var parsedBinding = PttBinding.Parse(Config.PttBinding);
+        Ptt.ApplyBinding(parsedBinding.Kind != PttKind.None ? parsedBinding : PttBinding.Default);
+        if (string.IsNullOrWhiteSpace(Config.PttBinding))
+        {
+            Config.PttBinding = PttBinding.Default.Serialize();
+            Config.Save();
+        }
+
+        Ptt.Install();
+        _logger.Information("Push-to-talk: {Binding}", Ptt.Binding.Display);
+
         _isDemo = options.Demo || Config.StartInDemo;
         StartPoller();
     }
@@ -82,6 +94,7 @@ public sealed class AppHost : IDisposable
     public ISpeechSynthesizer Synth { get; }
     public ISpeechRecognizer Recognizer { get; }
     public ILogger Logger => _logger;
+    public PushToTalkService Ptt { get; }
     public IReadOnlyList<AudioDevice> InputDevices { get; }
     public IReadOnlyList<AudioDevice> OutputDevices { get; }
     public string InputDeviceName { get; private set; }
@@ -106,6 +119,15 @@ public sealed class AppHost : IDisposable
         }
 
         _logger.Information("Microfone selecionado: {Name} (numero {Number})", device.Name, device.Number);
+    }
+
+    /// <summary>Salva e aplica a ligacao do push-to-talk (tecla ou botao do volante).</summary>
+    public void SetPttBinding(PttBinding binding)
+    {
+        Config.PttBinding = binding.Serialize();
+        Config.Save();
+        Ptt.ApplyBinding(binding);
+        _logger.Information("Push-to-talk definido: {Binding} ({Raw})", binding.Display, binding.Serialize());
     }
 
     public void CycleOutputDevice(int direction)
@@ -201,6 +223,7 @@ public sealed class AppHost : IDisposable
         }
 
         Memory.Save();
+        Ptt.Dispose();
         Synth.Dispose();
         Recognizer.Dispose();
         _logger.Information("Encerrando.");

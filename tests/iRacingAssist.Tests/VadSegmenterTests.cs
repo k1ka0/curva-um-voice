@@ -72,4 +72,29 @@ public class VadSegmenterTests
         Assert.True(segments.Count >= 2);
         Assert.All(segments, s => Assert.True(s.Length / (double)Rate <= 1.1));
     }
+
+    [Fact]
+    public void FlushDevolveOTrechoEmAndamento_SemEsperarOSilencio()
+    {
+        var vad = new VadSegmenter(Rate);
+        Assert.Empty(vad.Feed(Tone(0.5, amplitude: 0.08)));   // ainda falando: nada fechou
+
+        var pending = vad.Flush();
+
+        Assert.NotNull(pending);
+        Assert.InRange(pending!.Length / (double)Rate, 0.45, 0.7);
+        Assert.False(vad.IsSpeaking);
+        Assert.Null(vad.Flush());   // nada mais pendente
+    }
+
+    [Fact]
+    public void FlushIgnoraBlipCurtoESilencio()
+    {
+        var vad = new VadSegmenter(Rate);
+        vad.Feed(Silence(0.5));
+        Assert.Null(vad.Flush());
+
+        vad.Feed(Tone(0.05));
+        Assert.Null(vad.Flush());
+    }
 }
