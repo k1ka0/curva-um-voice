@@ -32,12 +32,17 @@
                 </StackPanel>
             </StackPanel>
 
-            <Border Grid.Column="1" Style="{StaticResource StatusPill}" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal">
-                    <Border Width="9" Height="9" CornerRadius="5" Style="{StaticResource StatusDot}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding ConnectionText}" Style="{StaticResource StatusPillText}" VerticalAlignment="Center"/>
-                </StackPanel>
-            </Border>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Style="{StaticResource StatusPill}" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="9" Height="9" CornerRadius="5" Style="{StaticResource StatusDot}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding ConnectionText}" Style="{StaticResource StatusPillText}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatusPill}" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip="{Binding AiStatusText}">
+                    <TextBlock Text="{Binding AiStatusText}" Style="{StaticResource StatusPillText}" VerticalAlignment="Center" MaxWidth="300" TextTrimming="CharacterEllipsis"/>
+                </Border>
+            </StackPanel>
         </Grid>
 
         <!-- Faixa de demonstracao -->

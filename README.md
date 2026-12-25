@@ -62,6 +62,17 @@ Perguntas novas: **"quanto preciso economizar?"** → plano de economia (leve at
 - **Importar `.ibt`**: `iRacingAssist.Desktop.exe --import-ibt="C:\caminho\arquivo.ibt"` — lê o arquivo (somente leitura, mapeado em memória), reconstrói as voltas, grava no histórico, salva o relatório em markdown e imprime o resumo (validado em arquivos reais de F4/Adelaide, BMW M2/Oulton e Ray/Oschersleben).
 - **Demo acelerada** (para ver alertas e voltas sem esperar): `iRacingAssist.Desktop.exe --demo --timescale=10` → uma volta de 93 s em ~9,3 s.
 
+### IA local (v0.5) — opcional
+
+Arquitetura híbrida (docs/010): o **determinístico responde primeiro** (intenções, cálculos, comandos de box, contexto de conversa). A **IA local só entra quando o determinístico não entendeu** a frase, e nunca executa nada: ela devolve um JSON com intenções nomeadas ou frases do vocabulário dos comandos, que passam pelo mesmo validador e pelo mesmo dispatcher do app.
+
+- **Ativar** em `configuracoes.json`: `"LlmEnabled": true` (padrão `false`), `"LlmProvider": "openai"` (API estilo OpenAI: `POST {LlmEndpoint}/chat/completions` — llama-server, LM Studio, vLLM) ou `"ollama"` (`POST {LlmEndpoint}/api/chat`), `"LlmEndpoint": "http://localhost:8081/v1"` (llama-server) ou `"http://localhost:11434"` (Ollama), `"LlmModel": ""` (vazio = primeiro modelo que o servidor listar), `"LlmTimeoutMs": 4000`.
+- **Contrato**: o modelo responde `{"actions":[{"intent":"<INTENÇÃO>","phrase":"<frase>"}],"reply":""}`; só valem intenções da lista do app (ou `CarCommand`/`ChatCommand` com uma frase que o `CarCommandParser` aceite); `reply` só é usado para conversa e é **descartado se tiver números** (a IA não pode inventar telemetria). Até 3 ações por frase; timeout curto; qualquer erro/timeout/resposta inválida cai na resposta determinística.
+- **Contexto**: cada chamada leva um resumo da telemetria (pista, carro, volta, combustível, consumo, autonomia, voltas restantes, posição, melhor/última volta) e o modelo não deve inventar números além daqueles.
+- **Memória de conversa (determinística)**: perguntas encadeadas — "quanto estou gastando?" → "e para terminar?" responde quanto falta; "e quantas voltas?" responde a autonomia. Frase nova: "quanto estou gastando?" responde o consumo médio por volta e a base do cálculo.
+- **Frase composta (determinística)**: "coloca 30 litros no box e não troca os pneus" executa as duas partes (até 3), só depois de confirmar que todas passam no parser.
+- **Status na interface**: pílula "IA local: …" ao lado do status de conexão (tooltip com provedor/endpoint/modelo/timeout).
+
 ### Dados locais
 
 - Configuração: `%LOCALAPPDATA%\iRacingAssistAI\configuracoes.json`

@@ -5,6 +5,9 @@ public enum EngineerIntent
     Unknown,
     GetFuelLevel,
     GetAutonomy,
+
+    /// <summary>Consumo medio por volta (o "quanto estou gastando").</summary>
+    GetConsumption,
     CanFinishRace,
     GetFuelToEnd,
 

@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\iRacingAssist.AI\iRacingAssist.AI.csproj" />
     <ProjectReference Include="..\..\src\iRacingAssist.Core\iRacingAssist.Core.csproj" />
     <ProjectReference Include="..\..\src\iRacingAssist.Telemetry\iRacingAssist.Telemetry.csproj" />
     <ProjectReference Include="..\..\src\iRacingAssist.Voice\iRacingAssist.Voice.csproj" />

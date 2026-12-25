@@ -21,6 +21,20 @@ public sealed class AppConfig
     /// <summary>Nome do dispositivo de saida da voz ("" = padrao do Windows).</summary>
     public string OutputDevice { get; set; } = "";
 
+    /// <summary>IA local opcional (Ollama ou API estilo OpenAI) para interpretar frases fora do vocabulario.</summary>
+    public bool LlmEnabled { get; set; }
+
+    /// <summary>"openai" (POST {LlmEndpoint}/chat/completions) ou "ollama" (POST {LlmEndpoint}/api/chat).</summary>
+    public string LlmProvider { get; set; } = "openai";
+
+    /// <summary>Ex.: http://localhost:8081/v1 (llama-server) ou http://localhost:11434 (Ollama).</summary>
+    public string LlmEndpoint { get; set; } = "http://localhost:8081/v1";
+
+    /// <summary>Vazio = usa o primeiro modelo que o servidor anunciar.</summary>
+    public string LlmModel { get; set; } = "";
+
+    public int LlmTimeoutMs { get; set; } = 4000;
+
     /// <summary>Grava voltas e perfis no SQLite (%LOCALAPPDATA%\iRacingAssistAI\history.db).</summary>
     public bool HistoryEnabled { get; set; } = true;
 

@@ -16,6 +16,7 @@ public static class EngineerSpeech
     {
         EngineerIntent.GetFuelLevel => FuelLevel(state),
         EngineerIntent.GetAutonomy => Autonomy(state),
+        EngineerIntent.GetConsumption => Consumption(state),
         EngineerIntent.CanFinishRace => CanFinish(state),
         EngineerIntent.GetFuelToEnd => FuelToEnd(state),
         EngineerIntent.FuelSaving => FuelEconomyPlanner.Compute(state.Fuel).Advice,
@@ -70,6 +71,25 @@ public static class EngineerSpeech
         }
 
         return text;
+    }
+
+    private static string Consumption(RaceEngineerState s)
+    {
+        var plan = s.Fuel;
+        if (plan.EffectivePerLap is not > 0)
+        {
+            return "Ainda não tenho consumo medido nesta sessão.";
+        }
+
+        var basis = plan.Basis switch
+        {
+            FuelBasis.Measured => $"medido em {plan.Samples} volta{(plan.Samples == 1 ? "" : "s")}",
+            FuelBasis.InstantRate => "pelo consumo instantâneo, aguardando a primeira volta completa",
+            FuelBasis.Memory => $"guardado de {plan.MemorySamples} voltas anteriores",
+            _ => "estimado",
+        };
+
+        return $"Em média, {RaceFormat.Liters(plan.EffectivePerLap.Value, "0.00")} por volta, {basis}.";
     }
 
     private static string CanFinish(RaceEngineerState s)

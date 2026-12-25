@@ -95,6 +95,11 @@ texto/fala -> IntentParser (perguntas) --casou--> EngineerSpeech -> resposta
 - `LapHistoryStore`: banco `history.db` (sessions / laps / lap_points), resumo por carro+pista (melhor volta, consumo médio, setor onde costuma perder) e consulta de voltas válidas.
 - Gravado na thread do poller (fora da UI): `AppHost.TrackHistory` → `LapRecorder.Observe` → `SaveLap` quando a volta fecha.
 
+### iRacingAssist.AI (net10.0, sem dependências)
+- `LlmPrompt`: prompt do sistema (lista fechada de intenções + vocabulário de comandos) e parser do JSON do modelo com filtros (intenção fora da lista cai, `CarCommand` sem frase cai, `reply` com número cai, máximo de ações).
+- `OpenAiCompatibleLlmClient` / `OllamaLlmClient`: HTTP com timeout curto; nunca lançam exceção (retornam null).
+- `AiAssistant`: determinístico primeiro (`CommandRouter.Route`); se não entendeu, chama a IA, revalida cada ação no `CommandRouter` (comandos passam pelo `CarCommandParser` + `PitCommandDispatcher`) e junta as respostas.
+
 ### iRacingAssist.Desktop (net10.0-windows, WPF)
 - `Services/AppHost` — composição manual (config, Serilog, serviço, router, voz, poller) e troca da fonte em tempo de execução (demonstração ↔ iRacing).
 - `ViewModels/MainViewModel` — estado da tela; recebe o snapshot e formata; comanda escuta, pergunta digitada, teste de voz e alternância de modo.

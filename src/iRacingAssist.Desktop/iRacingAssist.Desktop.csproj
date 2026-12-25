@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\iRacingAssist.AI\iRacingAssist.AI.csproj" />
     <ProjectReference Include="..\iRacingAssist.Core\iRacingAssist.Core.csproj" />
     <ProjectReference Include="..\iRacingAssist.Telemetry\iRacingAssist.Telemetry.csproj" />
     <ProjectReference Include="..\iRacingAssist.Voice\iRacingAssist.Voice.csproj" />

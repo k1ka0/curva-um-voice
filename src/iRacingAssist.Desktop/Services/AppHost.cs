@@ -1,4 +1,5 @@
 using System.IO;
+using iRacingAssist.AI;
 using iRacingAssist.Core.Alerts;
 using iRacingAssist.Core.Analysis;
 using iRacingAssist.Core.Commands;
@@ -19,6 +20,7 @@ public sealed class AppHost : IDisposable
     private readonly ILogger _logger;
     private readonly SwitchableSender _sender = new();
     private readonly LapHistoryStore? _history;
+    private LlmOptions? _llmOptions;
     private LapRecorder _recorder = new();
     private long? _historySessionId;
     private string _historySessionKey = "";
@@ -61,6 +63,31 @@ public sealed class AppHost : IDisposable
         Engineer = new RaceEngineerService(marginLaps: Config.MarginLaps, memory: Memory);
         Commands = new PitCommandDispatcher(_sender, () => Engineer.State, () => _macros);
         Router = new CommandRouter(Engineer, Commands);
+
+        if (Config.LlmEnabled)
+        {
+            var provider = string.Equals(Config.LlmProvider, "ollama", StringComparison.OrdinalIgnoreCase)
+                ? LlmProvider.Ollama
+                : LlmProvider.OpenAiCompatible;
+            _llmOptions = new LlmOptions
+            {
+                Provider = provider,
+                Endpoint = string.IsNullOrWhiteSpace(Config.LlmEndpoint) ? "http://localhost:8081/v1" : Config.LlmEndpoint,
+                Model = Config.LlmModel ?? "",
+                TimeoutMs = Math.Clamp(Config.LlmTimeoutMs, 500, 60000),
+            };
+            ILlmClient client = provider == LlmProvider.Ollama
+                ? new OllamaLlmClient(_llmOptions)
+                : new OpenAiCompatibleLlmClient(_llmOptions);
+            Ai = new AiAssistant(Router, client, message => _logger.Information("IA: {Message}", message), _llmOptions.MaxActions);
+        }
+
+        AiStatusShort = Config.LlmEnabled
+            ? $"IA local: {(_llmOptions!.Model.Length > 0 ? _llmOptions.Model : "modelo do servidor")} ({_llmOptions.Endpoint})"
+            : "IA local: desligada";
+        AiStatusText = Config.LlmEnabled
+            ? $"IA ativa · provedor {_llmOptions!.Provider} · {_llmOptions.Endpoint} · modelo {(_llmOptions.Model.Length > 0 ? _llmOptions.Model : "(primeiro do servidor)")} · timeout {_llmOptions.TimeoutMs} ms"
+            : "IA local desligada. Para ativar: \"LlmEnabled\": true no configuracoes.json (LlmEndpoint/LlmProvider/LlmModel).";
         Synth = new WindowsSynthesizer(Config.VoiceName, Config.SpeechVolume, Config.SpeechRate)
         {
             RadioEffectEnabled = Config.RadioEffect,
@@ -83,7 +110,8 @@ public sealed class AppHost : IDisposable
             try
             {
                 _history = new LapHistoryStore();
-                _logger.Information("Histórico: {Path}", _history.DatabasePath);
+                _logger.Information("IA local: {Status}", AiStatusShort);
+        _logger.Information("Histórico: {Path}", _history.DatabasePath);
             }
             catch (Exception ex)
             {
@@ -120,6 +148,11 @@ public sealed class AppHost : IDisposable
     public SpeechScheduler Scheduler { get; } = new();
     public PitCommandDispatcher Commands { get; }
     public CommandRouter Router { get; }
+
+    /// <summary>Assistente hibrido (deterministico primeiro, IA local como reserva). Null quando LlmEnabled=false.</summary>
+    public AiAssistant? Ai { get; }
+    public string AiStatusShort { get; } = "IA local: desligada";
+    public string AiStatusText { get; } = "";
     public ISpeechSynthesizer Synth { get; }
     public ISpeechRecognizer Recognizer { get; }
     public ILogger Logger => _logger;
