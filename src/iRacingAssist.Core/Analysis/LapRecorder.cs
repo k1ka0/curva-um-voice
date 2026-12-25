@@ -10,9 +10,11 @@ namespace iRacingAssist.Core.Analysis;
 public sealed class LapRecorder
 {
     public const int ProfilePoints = 101;
+    public const int MaxTracePoints = 500;
 
     private readonly double[] _sectorStarts;
     private readonly List<LapRecord> _laps = new();
+    private readonly List<TraceSample> _trace = new();
     private readonly LapPoint?[] _points = new LapPoint?[ProfilePoints];
     private double[] _sectorEndTimes = Array.Empty<double>();
     private bool[] _sectorHit = Array.Empty<bool>();
@@ -96,6 +98,22 @@ public sealed class LapRecorder
             _sectorEndTimes[i - 1] = time;
         }
 
+        if (_started && snapshot.OnTrack && !snapshot.OnPitRoad && !snapshot.InGarage)
+        {
+            _trace.Add(new TraceSample(
+                time,
+                pct,
+                snapshot.SpeedKmh ?? 0,
+                snapshot.Brake ?? 0,
+                snapshot.Throttle ?? 0,
+                snapshot.SteeringRad ?? 0,
+                (int)Math.Round(snapshot.Gear ?? 0),
+                snapshot.LatAccel ?? 0,
+                snapshot.LongAccel ?? 0,
+                snapshot.Lat ?? 0,
+                snapshot.Lon ?? 0));
+        }
+
         _fuelPrev = snapshot.FuelLiters;
         return completed;
     }
@@ -108,6 +126,7 @@ public sealed class LapRecorder
         _pitRoad = false;
         _lastFilled = -1;
         Array.Clear(_points);
+        _trace.Clear();
         ResetSectorState();
         _fuelAtLapStart = snapshot.FuelLiters;
         _fuelPrev = snapshot.FuelLiters;
@@ -139,6 +158,10 @@ public sealed class LapRecorder
 
         var sectorTimes = BuildSectorTimes(lapTime);
         var fuelUsed = _fuelAtLapStart is { } start && snapshot.FuelLiters is { } end ? Math.Max(0, start - end) : (double?)null;
+        var trackLengthKm = snapshot.TrackLengthKm ?? 0;
+        // as curvas sao medidas sobre o traco bruto (60 Hz); o traco guardado e reduzido para os graficos
+        var corners = CornerAnalyzer.Analyze(_trace, trackLengthKm, lapTime);
+        var trace = Downsample(_trace);
 
         var record = new LapRecord
         {
@@ -147,11 +170,13 @@ public sealed class LapRecorder
             // com amostragem mais grossa (demo acelerada) o ultimo ponto pode ser 99: a troca de volta ja fecha a volta
             Valid = _coveredFromStart && !_pitRoad && _lastFilled >= ProfilePoints - 3,
             FuelUsedLiters = fuelUsed,
-            TrackLengthKm = snapshot.TrackLengthKm ?? 0,
+            TrackLengthKm = trackLengthKm,
             Points = points,
             SectorTimesSec = sectorTimes,
             SectorStarts = _sectorStarts.ToArray(),
             RecordedAt = DateTimeOffset.Now,
+            Trace = trace,
+            Corners = corners.ToArray(),
         };
 
         _laps.Add(record);
@@ -183,6 +208,19 @@ public sealed class LapRecorder
         _pitRoad = false;
         _lastFilled = -1;
         Array.Clear(_points);
+        _trace.Clear();
         ResetSectorState();
+    }
+
+    /// <summary>Reduz o traço bruto para ate MaxTracePoints (mantendo o primeiro e o ultimo) para graficos e banco.</summary>
+    private static TraceSample[] Downsample(List<TraceSample> samples)
+    {
+        if (samples.Count == 0) return Array.Empty<TraceSample>();
+        if (samples.Count <= MaxTracePoints) return samples.ToArray();
+        var step = (int)Math.Ceiling(samples.Count / (double)MaxTracePoints);
+        var list = new List<TraceSample>(MaxTracePoints + 1);
+        for (var i = 0; i < samples.Count; i += step) list.Add(samples[i]);
+        if (!ReferenceEquals(list[^1], samples[^1]) && list[^1] != samples[^1]) list.Add(samples[^1]);
+        return list.ToArray();
     }
 }

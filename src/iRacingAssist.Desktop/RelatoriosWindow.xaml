@@ -1,0 +1,140 @@
+<Window x:Class="iRacingAssist.Desktop.RelatoriosWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:iRacingAssist.Desktop.Controls"
+        Title="Relatórios — Curva Um Voice"
+        Width="1340" Height="930" MinWidth="1120" MinHeight="720"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style x:Key="Seta" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18,14,18,14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="370"/>
+            <ColumnDefinition Width="14"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LISTA DE SESSOES -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <TextBlock Text="RELATÓRIOS" FontFamily="Bahnschrift" FontSize="20" FontWeight="Bold"/>
+                <TextBlock x:Name="ListaInfo" FontSize="11.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,8" TextWrapping="Wrap"
+                           Text="Sessões gravadas com evento, carro, pista e hora. Selecione uma para analisar — os dados ficam guardados para você voltar depois de outras corridas."/>
+            </StackPanel>
+            <ListBox Grid.Row="1" x:Name="Sessoes" Background="{StaticResource InsetBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
+                     BorderThickness="1" SelectionChanged="Sessoes_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                        <Setter Property="Padding" Value="10,8"/>
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="bd" Background="Transparent" Padding="{TemplateBinding Padding}" BorderThickness="0,0,0,1" BorderBrush="#1E2430">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="bd" Property="Background" Value="#161C26"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="bd" Property="Background" Value="#2A161C"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+        </Grid>
+
+        <!-- DETALHE -->
+        <Border Grid.Column="2" Style="{StaticResource Cartao}" Padding="14,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel>
+                    <TextBlock x:Name="TituloSessao" Text="Selecione uma sessão na lista" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="StatsSessao" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="MelhoresTrecho" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                    <TextBlock Text="VOLTA BASE" Style="{StaticResource Rotulo}" VerticalAlignment="Center" Width="80"/>
+                    <Button Content="‹" Style="{StaticResource Seta}" Click="BasePrev_Click"/>
+                    <TextBlock x:Name="BaseText" FontSize="13" VerticalAlignment="Center" Margin="8,0" Width="170"/>
+                    <Button Content="›" Style="{StaticResource Seta}" Click="BaseNext_Click"/>
+                    <TextBlock Text="COMPARAR COM" Style="{StaticResource Rotulo}" VerticalAlignment="Center" Width="100" Margin="24,0,0,0"/>
+                    <Button Content="‹" Style="{StaticResource Seta}" Click="ComparePrev_Click"/>
+                    <TextBlock x:Name="CompareText" FontSize="13" VerticalAlignment="Center" Margin="8,0" Width="170"/>
+                    <Button Content="›" Style="{StaticResource Seta}" Click="CompareNext_Click"/>
+                </StackPanel>
+
+                <Grid Grid.Row="2" Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource InsetBrush}" CornerRadius="6" Padding="6,4">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="TRAÇADO — cor = velocidade (azul lento → vermelho rápido) · número = curva" Style="{StaticResource Rotulo}" FontSize="9.5" Margin="2,0,0,2"/>
+                            <controls:TrackMapView x:Name="Mapa" Height="210"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Grid.Column="2" Background="{StaticResource InsetBrush}" CornerRadius="6" Padding="6,4">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="VELOCIDADE × DISTÂNCIA — cinza = volta base · vermelho = comparada · barras = freio" Style="{StaticResource Rotulo}" FontSize="9.5" Margin="2,0,0,2"/>
+                            <controls:LapCompareChart x:Name="Grafico" Height="210"/>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                    <StackPanel>
+                        <TextBlock Text="POR CURVA — freada, entrada, ápice, saída e tempo do trecho" Style="{StaticResource Rotulo}"/>
+                        <Grid x:Name="Tabela" Margin="0,4,0,0"/>
+                        <TextBlock Text="ONDE MELHORAR (tempo perdido na volta comparada vs a base)" Style="{StaticResource Rotulo}" Margin="0,12,0,0"/>
+                        <StackPanel x:Name="Melhorar" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="VazioText" FontSize="12.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid Grid.Row="4" Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusText" FontSize="11.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Style="{StaticResource BotaoDestaque}" Content="Salvar relatório (.md)" Click="Salvar_Click" Padding="12,6" FontSize="12"/>
+                        <Button Content="Fechar" Click="Fechar_Click" Margin="8,0,0,0" Padding="14,6"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

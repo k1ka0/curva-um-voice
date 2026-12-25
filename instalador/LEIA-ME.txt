@@ -1,4 +1,4 @@
-CURVA UM VOICE 1.2.0 — instalador
+CURVA UM VOICE 1.3.0 — instalador
 ==================================
 
 O que é: engenheiro de corrida local, por voz, para o iRacing. Lê a telemetria pela SDK oficial
@@ -33,6 +33,10 @@ Como usar no iRacing
 3. Fale pelo PTT: padrão Ctrl+Shift+E (segure e fale; toque curto alterna). Pode trocar por uma
    tecla ou botão do volante em Configuração > PTT > Definir.
 4. O botão "Comandos válidos" lista tudo o que dá para falar ou digitar.
+5. O botão "Relatórios" abre a análise pós-corrida: cada sessão fica gravada com evento, pista, carro e
+   hora; escolha a volta base e a de comparação para ver traçado da pista (cor pela velocidade), gráfico
+   velocidade×distância com freio, tabela por curva (freada, entrada, ápice, saída, tempo do trecho, Δ) e
+   "onde melhorar". Dá para salvar o relatório em .md (pasta relatorios\).
 
 Onde ficam os dados
 -------------------

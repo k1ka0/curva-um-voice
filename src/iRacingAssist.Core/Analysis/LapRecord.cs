@@ -16,6 +16,14 @@ public sealed record LapRecord
     public double[] SectorStarts { get; init; } = Array.Empty<double>();
     public DateTimeOffset RecordedAt { get; init; } = DateTimeOffset.Now;
 
+    /// <summary>Traço denso da volta (reduzido para ate ~500 pontos) — usado nos graficos e na analise.</summary>
+    public TraceSample[] Trace { get; init; } = Array.Empty<TraceSample>();
+
+    /// <summary>Freadas/curvas detectadas nesta volta (calculadas sobre o traço bruto, antes de reduzir).</summary>
+    public CornerStat[] Corners { get; init; } = Array.Empty<CornerStat>();
+
+    public bool HasTrace => Trace.Length >= 20;
+
     public static double[] DefaultSectors { get; } = { 0.0, 1.0 / 3.0, 2.0 / 3.0 };
 
     public LapPoint? Point(int pct)

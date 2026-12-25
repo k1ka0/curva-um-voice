@@ -51,6 +51,12 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
+    private void Relatorios_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new RelatoriosWindow(_hostRef) { Owner = this };
+        window.ShowDialog();
+    }
+
     private void Configuracao_Click(object sender, RoutedEventArgs e)
     {
         var window = new SettingsWindow(_hostRef) { Owner = this };

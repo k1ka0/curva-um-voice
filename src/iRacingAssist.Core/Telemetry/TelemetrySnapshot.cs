@@ -47,6 +47,13 @@ public sealed record TelemetrySnapshot
     public double? AirTempC { get; init; }
     public double? LatAccel { get; init; }
     public double? LongAccel { get; init; }
+
+    /// <summary>Ângulo do volante em radianos (SteeringWheelAngle).</summary>
+    public double? SteeringRad { get; init; }
+
+    /// <summary>Posição no mundo em graus (Lat/Lon da SDK) — usada para desenhar o traçado da pista.</summary>
+    public double? Lat { get; init; }
+    public double? Lon { get; init; }
     public double? OilPress { get; init; }
     public double? WaterTempC { get; init; }
     public double? OilTempC { get; init; }

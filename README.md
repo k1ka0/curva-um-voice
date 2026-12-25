@@ -2,7 +2,7 @@
 
 Engenheiro de corrida local para Windows, por voz, em português: lê a telemetria do iRacing pela SDK oficial (memória compartilhada, somente leitura), calcula estratégia de combustível, fala por rádio, executa comandos de box/chat pelo broadcast oficial (confirmando pela telemetria), alerta, guarda histórico de voltas e analisa pilotagem. **Compatível com o iRacing®** (marca de terceiros, usada apenas para indicar compatibilidade).
 
-Estado atual: **v1.2** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 janela Comandos válidos) — ver `docs/pendencias.md`.
+Estado atual: **v1.3** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva) — ver `docs/pendencias.md`.
 
 ## O que funciona
 
@@ -57,6 +57,20 @@ No modo demo o simulador interno também aceita os comandos de box, então o cic
 - Produto: **Curva Um Voice** (executável `CurvaUmVoice.exe`, versão 1.0.0).
 - Dados em `%LOCALAPPDATA%\CurvaUmVoice` (`configuracoes.json`, `history.db`, `memoria_combustivel.json`, `models\\`, `relatorios\\`, `logs\\`).
 - Na primeira execução o app **copia** o que existia em `%LOCALAPPDATA%\iRacingAssistAI` (config, memória, histórico, modelo Whisper, relatórios) sem apagar o original.
+
+### Relatórios pós-corrida por curva (v1.3)
+
+Cada volta completa grava, além do perfil de 101 pontos e dos setores: um **traço denso** (cada quadro em pista, reduzido a ~500 pontos: tempo, distância, velocidade, freio, acelerador, volante, marcha, G lateral/longitudinal, Lat/Lon) e as **curvas detectadas** — tudo no `history.db` (tabelas `corner_stats` e `lap_traces`). O botão **Relatórios** (rodapé) abre a janela:
+
+- **Lista de sessões** (mais recentes primeiro): evento, pista, carro, data/hora, voltas e melhor volta — as corridas ficam guardadas para você voltar depois de várias sessões.
+- **Detalhe da sessão**: melhor volta, volta ideal (melhores setores), consumo médio; **volta base** (melhor) e **comparar com** (‹ ›) qualquer outra volta válida da sessão.
+- **Traçado da pista** desenhado com a posição (Lat/Lon) da volta base, colorido pela velocidade (azul lento → vermelho rápido), com marca de largada e o número de cada curva.
+- **Gráfico velocidade × distância**: volta base (cinza) × comparada (vermelho), com as barras de freio embaixo.
+- **Tabela por curva** (detecção por freada: freio > 10% e velocidade mínima; saída = acelerador ≥ 97% com volante quase reto, até 12 s após o ápice): ponto da freada (m), tempo de freada, pico, entrada (fim da freada), ápice (mínima), saída, tempo do trecho, melhor trecho da sessão, Δ e observação ("freou 23 m mais cedo, ápice 9 km/h mais rápido…").
+- **Onde melhorar**: curvas ordenadas por tempo perdido na volta comparada vs a base, com o motivo dominante (freada, ápice, saída, ponto de acelerador).
+- **Salvar relatório (.md)** em `relatorios\relatorio-<pista>-AAAAMMDD-HHmmss.md` (cabeçalho com evento/carro/pista/data, melhores tempos por trecho, tabela da comparação e ranking).
+
+Métricas inspiradas nas usadas por ferramentas de análise de telemetria (brake point, entry/apex/exit speed, throttle pickup, Δ por curva). Só leitura: nada disso altera o jogo. O `.ibt` importado usa o mesmo gravador — a análise por curva vale também para arquivos antigos. Limites: curva sem freada (flat-out) não é detectada; em alguns carros/traços duas curvas próximas podem sair como uma só; a comparação é entre voltas da mesma sessão.
 
 ### Comandos válidos
 

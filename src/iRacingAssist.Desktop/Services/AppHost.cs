@@ -26,6 +26,9 @@ public sealed class AppHost : IDisposable
     private string _historySessionKey = "";
     private readonly ChatMacroLibrary _macros;
 
+    /// <summary>Histórico em SQLite (sessões, voltas, curvas e traços) — usado pela janela Relatórios.</summary>
+    public LapHistoryStore? History => _history;
+
     /// <summary>Atalhos de chat lidos do app.ini (usados tambem pela janela "Comandos validos").</summary>
     public ChatMacroLibrary Macros => _macros;
     private TelemetryPoller? _poller;
