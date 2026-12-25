@@ -15,6 +15,6 @@ public sealed record LlmOptions
     public string Endpoint { get; init; } = "http://localhost:8081/v1";
     public string Model { get; init; } = "";
     public int TimeoutMs { get; init; } = 4000;
-    public int MaxTokens { get; init; } = 300;
+    public int MaxTokens { get; init; } = 400;
     public int MaxActions { get; init; } = 3;
 }

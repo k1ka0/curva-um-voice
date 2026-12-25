@@ -94,6 +94,7 @@ Arquitetura híbrida (docs/010): o **determinístico responde primeiro** (inten�
 - **Memória de conversa (determinística)**: perguntas encadeadas — "quanto estou gastando?" → "e para terminar?" responde quanto falta; "e quantas voltas?" responde a autonomia. Frase nova: "quanto estou gastando?" responde o consumo médio por volta e a base do cálculo.
 - **Frase composta (determinística)**: "coloca 30 litros no box e não troca os pneus" executa as duas partes (até 3), só depois de confirmar que todas passam no parser.
 - **Status na interface**: pílula "IA local: …" ao lado do status de conexão (tooltip com provedor/endpoint/modelo/timeout).
+- **Modelos de raciocínio** (Qwen3/Ornith etc. com `--reasoning on`): o cliente manda `chat_template_kwargs: {"enable_thinking": false}` (Ollama: `"think": false`) para o JSON sair direto em `content`; se ainda assim vier vazio, tenta ler `reasoning_content`. Medido com `Ornith-1.5-9B-Q6_K` em llama-server (8081, GPU): 165–335 ms por chamada.
 
 ### Dados locais
 

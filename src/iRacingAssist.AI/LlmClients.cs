@@ -37,6 +37,9 @@ public sealed class OpenAiCompatibleLlmClient : ILlmClient
                 ["temperature"] = 0,
                 ["max_tokens"] = _options.MaxTokens,
                 ["stream"] = false,
+                // modelos de raciocinio (Qwen3/Ornith etc.): sem isso o content vem vazio e os tokens
+                // todos vao para reasoning_content; servidores que nao conhecem o campo ignoram
+                ["chat_template_kwargs"] = new Dictionary<string, object> { ["enable_thinking"] = false },
             };
             using var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
             using var response = await _http.PostAsync(url, content, cts.Token);
@@ -46,9 +49,8 @@ public sealed class OpenAiCompatibleLlmClient : ILlmClient
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0) return null;
             var message = choices[0].GetProperty("message");
-            var answer = message.TryGetProperty("content", out var contentElement) && contentElement.ValueKind == JsonValueKind.String
-                ? contentElement.GetString()
-                : null;
+            var answer = ReadContent(message, "content");
+            if (string.IsNullOrWhiteSpace(answer)) answer = ReadContent(message, "reasoning_content");
             return LlmPrompt.Parse(answer, _options.MaxActions);
         }
         catch (Exception)
@@ -80,6 +82,13 @@ public sealed class OpenAiCompatibleLlmClient : ILlmClient
         {
             _modelLock.Release();
         }
+    }
+
+    internal static string? ReadContent(JsonElement message, string property)
+    {
+        if (message.ValueKind != JsonValueKind.Object) return null;
+        if (!message.TryGetProperty(property, out var element)) return null;
+        return element.ValueKind == JsonValueKind.String ? element.GetString() : null;
     }
 
     private static string Combine(string endpoint, string path) =>
@@ -119,6 +128,7 @@ public sealed class OllamaLlmClient : ILlmClient
                     new { role = "user", content = LlmPrompt.BuildUser(text, telemetrySummary) },
                 },
                 ["stream"] = false,
+                ["think"] = false,
                 ["options"] = new Dictionary<string, object> { ["temperature"] = 0, ["num_predict"] = _options.MaxTokens },
             };
             using var content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
@@ -128,9 +138,8 @@ public sealed class OllamaLlmClient : ILlmClient
             var json = await response.Content.ReadAsStringAsync(cts.Token);
             using var doc = JsonDocument.Parse(json);
             if (!doc.RootElement.TryGetProperty("message", out var message)) return null;
-            var answer = message.TryGetProperty("content", out var contentElement) && contentElement.ValueKind == JsonValueKind.String
-                ? contentElement.GetString()
-                : null;
+            var answer = OpenAiCompatibleLlmClient.ReadContent(message, "content");
+            if (string.IsNullOrWhiteSpace(answer)) answer = OpenAiCompatibleLlmClient.ReadContent(message, "reasoning_content");
             return LlmPrompt.Parse(answer, _options.MaxActions);
         }
         catch (Exception)
