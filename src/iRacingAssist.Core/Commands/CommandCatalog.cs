@@ -11,6 +11,7 @@ public sealed record CommandCatalogData(
     IReadOnlyList<QuestionItem> Questions,
     IReadOnlyList<ActionItem> BoxCommands,
     IReadOnlyList<ActionItem> SdkCommands,
+    IReadOnlyList<ActionItem> AppCommands,
     IReadOnlyList<ActionItem> ChatCommands,
     IReadOnlyList<string> Limitations);
 
@@ -63,6 +64,12 @@ public static class CommandCatalog
         new("ReloadTextures", "recarrega as texturas", "Recarrega pinturas/skins dos carros (ReloadTextures do SDK) — útil quando a livery não carrega."),
     };
 
+    /// <summary>Comandos do proprio app (nao vao direto para o SDK).</summary>
+    public static IReadOnlyList<ActionItem> AppCommands { get; } = new ActionItem[]
+    {
+        new("ApplyRacePlan", "aplica o plano no box", "Marca a próxima parada com o combustível do plano e re-marca depois de cada parada (precisa de \"APLICAR PLANO NO BOX\" ligado em Configuração)."),
+    };
+
     /// <summary>Frases sociais que disparam um atalho de chat do app.ini (descrição mostra o texto do atalho).</summary>
     private static readonly (ChatMacroKind Kind, string Phrase)[] ChatExamples =
     {
@@ -101,7 +108,7 @@ public static class CommandCatalog
             chat.Add(new ActionItem(kind.ToString(), phrase, description));
         }
 
-        return new CommandCatalogData(Questions, BoxCommands, SdkCommands, chat, Limitations);
+        return new CommandCatalogData(Questions, BoxCommands, SdkCommands, AppCommands, chat, Limitations);
     }
 
     /// <summary>Filtra os itens pelo termo (sem acento/caixa). Termo vazio devolve tudo.</summary>

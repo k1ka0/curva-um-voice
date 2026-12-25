@@ -29,6 +29,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _speechTimer;
     private readonly PlanOfferCoordinator _planOffer = new();
     private bool _awaitingPlanAnswer;
+    private DateTime _planAnswerDeadline;
     private DispatcherTimer? _offerSpeakTimer;
     private readonly DispatcherTimer _alertHideTimer;
     private RaceEngineerState _state = new();
@@ -79,6 +80,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _host.Ptt.Pressed += OnPttPressed;
         _host.Ptt.Released += OnPttReleased;
         _host.ConfigChanged += OnHostConfigChanged;
+        _host.PlanAuto.Announced += OnPlanAutoAnnounced;
         _host.Ptt.CaptureCompleted += OnPttCaptured;
         _host.Ptt.CaptureCancelled += OnPttCaptureCancelled;
 
@@ -292,6 +294,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         PlanText = _state.Plan.ShortLine;
 
         _host.Commands.OnSnapshot(s);
+        _host.PlanAuto.OnSnapshot(s);
         UpdateBoxState(s);
 
         PublishReportOnCheckered(s);
@@ -643,7 +646,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void StopListening(string message)
     {
         _listenTimer.Stop();
-        _awaitingPlanAnswer = false;
         _offerSpeakTimer?.Stop();
         _listeningByPtt = false;
         if (_host.Recognizer.IsListening) _host.Recognizer.Stop();
@@ -666,6 +668,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _host.Logger.Information("Oferta do plano: {Text}", text);
         LastAnswerText = text;
         _awaitingPlanAnswer = true;
+        _planAnswerDeadline = DateTime.Now.AddSeconds(120);
         _host.Synth.Speak(text);
 
         // espera a fala terminar para abrir uma janela curta de escuta (sim/não)
@@ -830,13 +833,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LastCommandText = text.Trim();
         QuestionText = "";
 
-        if (_awaitingPlanAnswer)
+        if (IsApplyPlanPhrase(text))
+        {
+            var ok = _host.PlanAuto.TryArm(out var msg);
+            LastAnswerText = msg;
+            _host.Logger.Information("Aplicar plano no box -> {Ok}: {Msg}", ok, msg);
+            _host.Synth.Speak(msg);
+            return;
+        }
+
+        if (_awaitingPlanAnswer && DateTime.Now <= _planAnswerDeadline)
         {
             _awaitingPlanAnswer = false;
             var answer = PlanOfferCoordinator.InterpretAnswer(text);
             if (answer == PlanAnswer.Yes)
             {
-                PublishAnswer(_host.Router.Route("como esta o plano"));
+                var planReply = _host.Router.Route("como esta o plano");
+                var textAnswer = planReply.Answer;
+                if (_host.PlanAuto.AutoApplyEnabled && _host.PlanAuto.TryArm(out var autoMsg) && autoMsg.Length > 0)
+                {
+                    textAnswer += " " + autoMsg;
+                }
+
+                PublishAnswer(planReply with { Answer = textAnswer });
                 return;
             }
 
@@ -862,6 +881,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         PublishAnswer(result);
+        if (result.Feedback is not null && result.Intent == EngineerIntent.CarCommand)
+        {
+            _host.PlanAuto.OnManualCommand(_host.Commands.LastRequestKind);
+        }
+    }
+
+    private static readonly string[] ApplyPlanPhrases =
+    {
+        "aplica o plano", "aplica o planejamento", "marca o plano no box", "marca o plano", "marca a proxima parada",
+        "prepara a proxima parada", "marca o box pelo plano", "reativa o plano", "ativa o plano no box",
+    };
+
+    private static bool IsApplyPlanPhrase(string? text)
+    {
+        var normalized = IntentParser.Normalize(text);
+        return normalized.Length > 0 && ApplyPlanPhrases.Any(p => normalized.Contains(p, StringComparison.Ordinal));
+    }
+
+    private void OnPlanAutoAnnounced(string message)
+    {
+        _dispatcher.BeginInvoke(() =>
+        {
+            _host.Logger.Information("Plano automático: {Message}", message);
+            LastAnswerText = message;
+            _host.Synth.Speak(message);
+        });
     }
 
     private async Task AskWithAiAsync(string text)
@@ -960,6 +1005,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _host.Ptt.Pressed -= OnPttPressed;
         _host.Ptt.Released -= OnPttReleased;
         _host.ConfigChanged -= OnHostConfigChanged;
+        _host.PlanAuto.Announced -= OnPlanAutoAnnounced;
         _host.Ptt.CaptureCompleted -= OnPttCaptured;
         _host.Ptt.CaptureCancelled -= OnPttCaptureCancelled;
         _host.Recognizer.Recognized -= OnRecognized;

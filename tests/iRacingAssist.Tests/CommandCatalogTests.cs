@@ -90,6 +90,7 @@ public class CommandCatalogTests
         Assert.True(data.Questions.Count >= 12);
         Assert.True(data.BoxCommands.Count >= 10);
         Assert.Equal(3, data.SdkCommands.Count);
+        Assert.Single(data.AppCommands);
         Assert.Equal(10, data.ChatCommands.Count);
         Assert.True(data.Limitations.Count >= 3);
         Assert.All(data.Limitations, l => Assert.False(string.IsNullOrWhiteSpace(l)));

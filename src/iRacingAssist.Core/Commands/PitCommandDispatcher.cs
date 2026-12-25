@@ -38,10 +38,15 @@ public sealed class PitCommandDispatcher
     }
 
     public CommandFeedback Last { get; private set; }
+
+    /// <summary>Tipo do ultimo pedido executado (usado para saber se o piloto comandou o box manualmente).</summary>
+    public CarRequestKind LastRequestKind { get; private set; }
+
     public event Action<CommandFeedback>? Changed;
 
     public CommandFeedback Execute(CarRequest request)
     {
+        LastRequestKind = request.Kind;
         var state = _state();
         var snapshot = state.Telemetry;
 
