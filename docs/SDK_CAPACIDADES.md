@@ -62,3 +62,16 @@ Mecanismo: `RegisterWindowMessage("IRSDK_BROADCASTMSG")` + `SendNotifyMessage(HW
 | Limitador de velocidade / ajustes eletrônicos / embreagem / câmbio | sem comando documentado no broadcast; controle direto é proibido | NÃO_SUPORTADO |
 | Esterçamento, freio, acelerador, embreagem automáticos | Sporting Code 8.1.1.2 | BLOQUEADO_POR_CONFORMIDADE |
 | Escrever memória, injetar DLL, alterar arquivos do simulador, manipular rede | ToU/EULA e regra 1 do projeto | BLOQUEADO_POR_CONFORMIDADE |
+
+## Conformidade na prática (o que o app usa do SDK)
+
+O Curva Um Voice usa exatamente as mesmas duas portas que os apps de telemetria/engenheiro usados no dia a dia das corridas oficiais (Crew Chief, Digital Race Engineer, SimHub, Kapps, Racelab, iOverlay, Garage 61 — nenhum deles é "pré-aprovado" pela iRacing):
+
+1. **Leitura da telemetria pública local** — `Local\IRSDKMemMapFileName`, somente leitura, pelo `irsdk_header`/`irsdk_varHeader` documentados. Nenhuma escrita na memória do simulador.
+2. **Broadcast oficial** (`SendNotifyMessage` para `IRSDK_BROADCASTMSG`, registrado pelo próprio simulador):
+   - `pit_command` (modos 1–13 do enum oficial) para marcar/desmarcar combustível, pneus, composto, reparo rápido, para-brisa e limpeza;
+   - `chat_command` / macro `ChatMacroCommand` para disparar os atalhos `AutoChatStr1..15` que o piloto já tem no `app.ini` (o próprio iRacing mostra esses atalhos na lista de mensagens).
+
+Fora do SDK, o app apenas **lê** (nunca grava) o `Documents\iRacing\app.ini` para descobrir os macro de chat configurados, e grava os seus próprios dados em `%LOCALAPPDATA%\CurvaUmVoice`. O hook de teclado do push-to-talk é passivo (só observa a tecla/botão escolhido; não envia nada para o jogo). Nenhuma DLL é carregada no processo do simulador, nenhum arquivo do jogo é alterado e nenhum controle de pilotagem (direção, freio, acelerador, embreagem, câmbio) é acionado — que é o que o Sporting Code 8.1.1.2 e o ToU proíbem.
+
+O que a regra do projeto (`docs/002.md`/`003.md`) chama de "exclusivamente interfaces documentadas e permitidas pelo iRacing" é, portanto, exatamente esse conjunto: leitura da memória compartilhada da SDK + broadcast oficial de pit/chat. O app não depende de nada além disso.
