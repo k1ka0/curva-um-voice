@@ -6,6 +6,8 @@ internal sealed class FakeSender : ICarCommandSender
 {
     public List<(CarCommandKind Kind, int Value)> PitCommands { get; } = new();
     public int? LastChatSlot { get; private set; }
+    public List<int> TelemCommands { get; } = new();
+    public List<(int Mode, int CarIndex)> ReloadTextureCalls { get; } = new();
     public bool IsDemo => true;
     public bool Accept { get; set; } = true;
 
@@ -22,6 +24,20 @@ internal sealed class FakeSender : ICarCommandSender
     {
         if (!Accept) return false;
         LastChatSlot = zeroBasedSlot;
+        return true;
+    }
+
+    public bool SendTelemCommand(int mode)
+    {
+        if (!Accept) return false;
+        TelemCommands.Add(mode);
+        return true;
+    }
+
+    public bool SendReloadTextures(int mode, int carIndex = 0)
+    {
+        if (!Accept) return false;
+        ReloadTextureCalls.Add((mode, carIndex));
         return true;
     }
 }

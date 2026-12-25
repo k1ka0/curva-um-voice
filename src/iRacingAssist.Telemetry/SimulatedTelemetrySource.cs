@@ -193,4 +193,20 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, ICarCommandSend
     }
 
     public bool SendChatMacro(int zeroBasedSlot) => zeroBasedSlot is >= 0 and < 15;
+
+    // no modo demonstracao os comandos de telemetria/texturas sao aceitos e registrados no estado interno
+    public bool SendTelemCommand(int mode)
+    {
+        lock (_pitSync)
+        {
+            DemoTelemRecording = mode is 1 or 2;
+        }
+
+        return mode is 0 or 1 or 2;
+    }
+
+    public bool SendReloadTextures(int mode, int carIndex = 0) => true;
+
+    /// <summary>Estado da "gravacao de telemetria" no modo demo (start/stop de TelemCommand).</summary>
+    public bool DemoTelemRecording { get; private set; }
 }

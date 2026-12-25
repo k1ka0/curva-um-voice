@@ -15,8 +15,10 @@ namespace iRacingAssist.Telemetry;
 public sealed class IRacingBroadcastSender : ICarCommandSender
 {
     private const int HwndBroadcast = 0xFFFF;
+    private const int MsgReloadTextures = 7;
     private const int MsgChatCommand = 8;
     private const int MsgPitCommand = 9;
+    private const int MsgTelemCommand = 10;
     private const int ChatModeMacro = 0;
 
     private uint _messageId;
@@ -32,6 +34,12 @@ public sealed class IRacingBroadcastSender : ICarCommandSender
     public bool SendPitCommand(CarCommandKind kind, int value) => Send(MsgPitCommand, (int)kind, value);
 
     public bool SendChatMacro(int zeroBasedSlot) => Send(MsgChatCommand, ChatModeMacro, zeroBasedSlot);
+
+    /// <summary>irsdk_BroadcastTelemCommand: var1 = irsdk_TelemCommandMode (stop 0, start 1, restart 2).</summary>
+    public bool SendTelemCommand(int mode) => Send(MsgTelemCommand, mode, 0);
+
+    /// <summary>irsdk_BroadcastReloadTextures: var1 = irsdk_ReloadTexturesMode (all 0, car 1), var2 = carIdx.</summary>
+    public bool SendReloadTextures(int mode, int carIndex = 0) => Send(MsgReloadTextures, mode, carIndex);
 
     public bool Send(int broadcastType, int var1, int var2, int var3 = 0)
     {

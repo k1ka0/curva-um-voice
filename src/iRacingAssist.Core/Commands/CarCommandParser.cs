@@ -52,6 +52,28 @@ public static class CarCommandParser
             }
         }
 
+        // 1b) Comandos do SDK fora do box (nao mexem em combustivel/pneus): gravacao de telemetria e texturas
+        if (ContainsAny(t, "para de gravar a telemetria", "para de gravar telemetria", "para a gravacao da telemetria",
+                "para a gravacao", "para de gravar", "encerra a gravacao da telemetria", "encerra a gravacao", "para a telemetria"))
+        {
+            request = new CarRequest { Kind = CarRequestKind.TelemetryStop, Description = "gravação de telemetria encerrada" };
+            return true;
+        }
+
+        if (ContainsAny(t, "comeca a gravar a telemetria", "comeca a gravar telemetria", "comeca a gravar",
+                "inicia a gravacao da telemetria", "inicia a gravacao", "inicia gravacao", "grava a telemetria", "grava telemetria"))
+        {
+            request = new CarRequest { Kind = CarRequestKind.TelemetryStart, Description = "gravação de telemetria iniciada" };
+            return true;
+        }
+
+        if (ContainsAny(t, "recarrega as texturas", "recarrega texturas", "recarrega as pinturas", "recarrega a pintura",
+                "recarrega a livery", "atualiza as texturas", "atualiza as pinturas"))
+        {
+            request = new CarRequest { Kind = CarRequestKind.ReloadTextures, Description = "texturas recarregadas" };
+            return true;
+        }
+
         // 2) Limpar tudo
         if (ContainsAny(t, "limpa tudo", "limpa todos", "limpa o box", "limpa os servicos", "limpa servicos",
                 "desmarca tudo", "desmarca todos", "apaga tudo", "cancela tudo", "limpa o pit"))

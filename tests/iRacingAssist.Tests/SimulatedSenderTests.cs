@@ -85,6 +85,24 @@ public class SimulatedSenderTests
     }
 
     [Fact]
+    public void Broadcast_TelemCommandEReloadTextures_SaoEmpacotadosComoNoHeader()
+    {
+        // telem_command (10), modo start (1), var2 = 0
+        var (wStart, lStart) = IRacingBroadcastSender.Pack(10, 1, 0);
+        Assert.Equal(0x0001000Au, wStart);
+        Assert.Equal(0u, lStart);
+
+        // telem_command (10), modo stop (0)
+        var (wStop, _) = IRacingBroadcastSender.Pack(10, 0, 0);
+        Assert.Equal(0x0000000Au, wStop);
+
+        // reload_textures (7), modo all (0), carIdx 0
+        var (wReload, lReload) = IRacingBroadcastSender.Pack(7, 0, 0);
+        Assert.Equal(0x00000007u, wReload);
+        Assert.Equal(0u, lReload);
+    }
+
+    [Fact]
     public void ElevationGuard_NaoLancaExcecao()
     {
         _ = ElevationGuard.IsCurrentProcessElevated();

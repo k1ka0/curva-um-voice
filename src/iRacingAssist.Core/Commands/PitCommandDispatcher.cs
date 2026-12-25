@@ -52,6 +52,11 @@ public sealed class PitCommandDispatcher
 
         if (request.IsChat) return ExecuteChat(request);
 
+        if (request.Kind is CarRequestKind.TelemetryStart or CarRequestKind.TelemetryStop or CarRequestKind.ReloadTextures)
+        {
+            return ExecuteSdk(request);
+        }
+
         if (!DriverInCar(snapshot))
         {
             return Publish(CommandState.Rejected,
@@ -101,6 +106,38 @@ public sealed class PitCommandDispatcher
 
         var text = macros.TextOf(slot.Value) ?? "";
         return Publish(CommandState.Sent, $"Copiado. Enviado no chat: {text}.", "Chat enviado; sem confirmação pela telemetria.");
+    }
+
+    /// <summary>Comandos do SDK que nao sao de box nem de chat: gravacao de telemetria (.ibt) e recarregar texturas.</summary>
+    private CommandFeedback ExecuteSdk(CarRequest request)
+    {
+        bool ok;
+        string message;
+        string detail;
+        switch (request.Kind)
+        {
+            case CarRequestKind.TelemetryStart:
+                ok = _sender.SendTelemCommand(1);
+                message = _sender.IsDemo
+                    ? "Copiado. Gravação de telemetria iniciada (modo demonstração: não há arquivo .ibt real)."
+                    : "Copiado. Gravação de telemetria iniciada — o iRacing grava o arquivo .ibt desta sessão.";
+                detail = "TelemCommand (start).";
+                break;
+            case CarRequestKind.TelemetryStop:
+                ok = _sender.SendTelemCommand(0);
+                message = "Copiado. Gravação de telemetria encerrada.";
+                detail = "TelemCommand (stop).";
+                break;
+            default:
+                ok = _sender.SendReloadTextures(0);
+                message = "Copiado. Texturas recarregadas.";
+                detail = "ReloadTextures (all).";
+                break;
+        }
+
+        return ok
+            ? Publish(CommandState.Sent, message, detail + " Sem confirmação pela telemetria.")
+            : Publish(CommandState.Rejected, "O simulador não aceitou o comando.", "");
     }
 
     /// <summary>Chamado a cada leitura de telemetria para confirmar o comando pendente.</summary>

@@ -24,6 +24,16 @@ public class CommandCatalogTests
     }
 
     [Fact]
+    public void TodoComandoDoSdkDoCatalogoEhInterpretadoComOMesmoTipo()
+    {
+        foreach (var s in CommandCatalog.SdkCommands)
+        {
+            Assert.True(CarCommandParser.TryParse(s.Phrase, out var request), $"não reconheci: {s.Phrase}");
+            Assert.Equal(s.Kind, request.Kind.ToString());
+        }
+    }
+
+    [Fact]
     public void TodoComandoDeChatDoCatalogoDisparaOMacroCorrespondente()
     {
         foreach (var c in CommandCatalog.Build().ChatCommands)
@@ -79,6 +89,7 @@ public class CommandCatalogTests
         var data = CommandCatalog.Build();
         Assert.True(data.Questions.Count >= 12);
         Assert.True(data.BoxCommands.Count >= 10);
+        Assert.Equal(3, data.SdkCommands.Count);
         Assert.Equal(10, data.ChatCommands.Count);
         Assert.True(data.Limitations.Count >= 3);
         Assert.All(data.Limitations, l => Assert.False(string.IsNullOrWhiteSpace(l)));

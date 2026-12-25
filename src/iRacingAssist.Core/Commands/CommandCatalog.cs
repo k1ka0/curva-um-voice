@@ -10,6 +10,7 @@ public sealed record ActionItem(string Kind, string Phrase, string Description);
 public sealed record CommandCatalogData(
     IReadOnlyList<QuestionItem> Questions,
     IReadOnlyList<ActionItem> BoxCommands,
+    IReadOnlyList<ActionItem> SdkCommands,
     IReadOnlyList<ActionItem> ChatCommands,
     IReadOnlyList<string> Limitations);
 
@@ -53,6 +54,14 @@ public static class CommandCatalog
         new("ClearAll", "limpa tudo", "Desmarca todos os serviços do box."),
     };
 
+    /// <summary>Comandos oficiais do SDK que nao passam pelo box nem pelo chat.</summary>
+    public static IReadOnlyList<ActionItem> SdkCommands { get; } = new ActionItem[]
+    {
+        new("TelemetryStart", "começa a gravar a telemetria", "Inicia a gravação de telemetria do iRacing (arquivo .ibt) — comando TelemCommand do SDK."),
+        new("TelemetryStop", "para de gravar a telemetria", "Encerra a gravação do arquivo .ibt (TelemCommand stop)."),
+        new("ReloadTextures", "recarrega as texturas", "Recarrega pinturas/skins dos carros (ReloadTextures do SDK) — útil quando a livery não carrega."),
+    };
+
     /// <summary>Frases sociais que disparam um atalho de chat do app.ini (descrição mostra o texto do atalho).</summary>
     private static readonly (ChatMacroKind Kind, string Phrase)[] ChatExamples =
     {
@@ -90,7 +99,7 @@ public static class CommandCatalog
             chat.Add(new ActionItem(kind.ToString(), phrase, description));
         }
 
-        return new CommandCatalogData(Questions, BoxCommands, chat, Limitations);
+        return new CommandCatalogData(Questions, BoxCommands, SdkCommands, chat, Limitations);
     }
 
     /// <summary>Filtra os itens pelo termo (sem acento/caixa). Termo vazio devolve tudo.</summary>

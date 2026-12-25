@@ -16,7 +16,7 @@ public partial class ComandosWindow : Window
     {
         InitializeComponent();
         _data = CommandCatalog.Build(macros);
-        _total = _data.Questions.Count + _data.BoxCommands.Count + _data.ChatCommands.Count;
+        _total = _data.Questions.Count + _data.BoxCommands.Count + _data.SdkCommands.Count + _data.ChatCommands.Count;
         SourceInitialized += (_, _) => WindowTheme.ApplyDark(this);
         Render();
     }
@@ -29,12 +29,14 @@ public partial class ComandosWindow : Window
         var term = Filtro.Text;
         var questions = CommandCatalog.Filter(_data.Questions, term);
         var box = CommandCatalog.Filter(_data.BoxCommands, term);
+        var sdk = CommandCatalog.Filter(_data.SdkCommands, term);
         var chat = CommandCatalog.Filter(_data.ChatCommands, term);
-        var shown = questions.Count + box.Count + chat.Count;
+        var shown = questions.Count + box.Count + sdk.Count + chat.Count;
         Contagem.Text = string.IsNullOrWhiteSpace(term) ? $"{shown} comandos" : $"{shown} de {_total} comandos";
 
         AddGroup("PERGUNTAS AO ENGENHEIRO", "respondidas com os números da sua telemetria", questions.Select(q => (q.Phrase, q.Description)));
         AddGroup("COMANDOS DE BOX", "marcam ou desmarcam serviços no box — o iRacing executa e o app confirma pela telemetria", box.Select(b => (b.Phrase, b.Description)));
+        AddGroup("COMANDOS DO SIMULADOR (SDK)", "comandos oficiais do iRacing que não mexem no box nem no chat", sdk.Select(s => (s.Phrase, s.Description)));
         AddGroup("CHAT", "disparam os atalhos AutoChatStr do seu app.ini", chat.Select(c => (c.Phrase, c.Description)));
 
         if (string.IsNullOrWhiteSpace(term))

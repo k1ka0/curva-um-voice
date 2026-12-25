@@ -17,6 +17,11 @@ public enum CarRequestKind
     WindshieldOff,
     ClearAll,
     ChatMacro,
+
+    /// <summary>Comandos do SDK fora do box: gravacao de telemetria (.ibt) e recarregar texturas.</summary>
+    TelemetryStart,
+    TelemetryStop,
+    ReloadTextures,
 }
 
 /// <summary>Conjunto de pneus a trocar.</summary>

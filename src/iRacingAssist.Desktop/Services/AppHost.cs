@@ -513,5 +513,7 @@ public sealed class AppHost : IDisposable
         public bool IsDemo => Inner?.IsDemo ?? true;
         public bool SendPitCommand(CarCommandKind kind, int value) => Inner?.SendPitCommand(kind, value) ?? false;
         public bool SendChatMacro(int zeroBasedSlot) => Inner?.SendChatMacro(zeroBasedSlot) ?? false;
+        public bool SendTelemCommand(int mode) => Inner?.SendTelemCommand(mode) ?? false;
+        public bool SendReloadTextures(int mode, int carIndex = 0) => Inner?.SendReloadTextures(mode, carIndex) ?? false;
     }
 }

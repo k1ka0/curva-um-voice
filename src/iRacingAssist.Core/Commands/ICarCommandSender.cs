@@ -10,6 +10,12 @@ public interface ICarCommandSender
 
     /// <summary>Atalho de chat do iRacing (AutoChatStr1..15), indice zero-based 0..14.</summary>
     bool SendChatMacro(int zeroBasedSlot);
+
+    /// <summary>irsdk_BroadcastTelemCommand (10): 0 = parar, 1 = iniciar, 2 = reiniciar a gravacao de telemetria (.ibt).</summary>
+    bool SendTelemCommand(int mode);
+
+    /// <summary>irsdk_BroadcastReloadTextures (7): 0 = recarregar tudo, 1 = so o carro (carIdx).</summary>
+    bool SendReloadTextures(int mode, int carIndex = 0);
 }
 
 /// <summary>Valores de irsdk_PitCommandMode (broadcast de pit).</summary>

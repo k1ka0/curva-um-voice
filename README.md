@@ -2,7 +2,7 @@
 
 Engenheiro de corrida local para Windows, por voz, em português: lê a telemetria do iRacing pela SDK oficial (memória compartilhada, somente leitura), calcula estratégia de combustível, fala por rádio, executa comandos de box/chat pelo broadcast oficial (confirmando pela telemetria), alerta, guarda histórico de voltas e analisa pilotagem. **Compatível com o iRacing®** (marca de terceiros, usada apenas para indicar compatibilidade).
 
-Estado atual: **v1.3** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva) — ver `docs/pendencias.md`.
+Estado atual: **v1.4** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva + v1.4 comandos do SDK para telemetria/texturas) — ver `docs/pendencias.md`.
 
 ## O que funciona
 
@@ -74,7 +74,7 @@ Métricas inspiradas nas usadas por ferramentas de análise de telemetria (brake
 
 ### Comandos válidos
 
-Botão **Comandos válidos** no rodapé: uma janela com **tudo o que dá para falar ou digitar**, em três grupos — *Perguntas ao engenheiro* (16 exemplos, um por intenção: combustível, autonomia, consumo, até o fim, onde perde tempo, volta ideal, recorde, histórico de consumo, tempos, relatório, sessão, posição, box, ajuda), *Comandos de box* (14: litros, até o fim, tanque cheio, tiras/cancela, pneus por roda, composto seco/chuva, reparo rápido, para-brisa, limpa tudo) e *Chat* (10 frases sociais com o texto do atalho `AutoChatStr` lido do seu `app.ini`, ex.: "Pitting In"), mais a seção *O que o app não faz*. Tem filtro por palavra ("pneu" → 6 de 40) e a contagem. A lista vem de `CommandCatalog` (Core), o mesmo código que interpreta as frases — um teste garante que **cada exemplo do catálogo cai no interpretador certo** e que nenhuma intenção ficou de fora.
+Botão **Comandos válidos** no rodapé: uma janela com **tudo o que dá para falar ou digitar**, em quatro grupos — *Perguntas ao engenheiro* (16 exemplos, um por intenção: combustível, autonomia, consumo, até o fim, onde perde tempo, volta ideal, recorde, histórico de consumo, tempos, relatório, sessão, posição, box, ajuda), *Comandos de box* (14: litros, até o fim, tanque cheio, tiras/cancela, pneus por roda, composto seco/chuva, reparo rápido, para-brisa, limpa tudo) *Comandos do simulador (SDK)* (3: "começa a gravar a telemetria", "para de gravar a telemetria" — TelemCommand, gravam o `.ibt` — e "recarrega as texturas" — ReloadTextures) e *Chat* (10 frases sociais com o texto do atalho `AutoChatStr` lido do seu `app.ini`, ex.: "Pitting In"), mais a seção *O que o app não faz*. Tem filtro por palavra ("pneu" → 6 de 43) e a contagem (43 comandos). A lista vem de `CommandCatalog` (Core), o mesmo código que interpreta as frases — um teste garante que **cada exemplo do catálogo cai no interpretador certo** e que nenhuma intenção ficou de fora.
 
 ### Configuração
 
