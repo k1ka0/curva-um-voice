@@ -29,6 +29,8 @@ instalador\Empacotar.ps1   -> publica (Release, win-x64) e gera:
 ```
 O `Instalar.ps1` funciona nos dois modos: dentro do pacote usa a pasta `app\` (sem precisar de SDK) ou, no repositório, publica antes em `dist\CurvaUmVoice`. Ele verifica o **.NET 10 Desktop Runtime** e mostra o link se faltar. O `LEIA-ME.txt` do pacote traz instalação, uso no iRacing, onde ficam os dados, como apontar a IA e um roteiro de teste.
 
+> **O modelo do Whisper (190 MB, `ggml-small-q5_1.bin`) não vai no pacote.** Sem ele o app cai no reconhecimento do Windows (funciona, mas não deixa escolher o microfone). Para usar o Whisper em outra máquina, copie o arquivo para `%LOCALAPPDATA%\CurvaUmVoice\models\` — nesta máquina ele já está lá.
+
 ## Como rodar
 
 **Instalado** (por usuário, sem admin):
@@ -112,19 +114,34 @@ Perguntas novas: **"quanto preciso economizar?"** → plano de economia (leve at
 
 Arquitetura híbrida (docs/010): o **determinístico responde primeiro** (intenções, cálculos, comandos de box, contexto de conversa). A **IA local só entra quando o determinístico não entendeu** a frase, e nunca executa nada: ela devolve um JSON com intenções nomeadas ou frases do vocabulário dos comandos, que passam pelo mesmo validador e pelo mesmo dispatcher do app.
 
-- **Ativar** em `configuracoes.json`: `"LlmEnabled": true` (padrão `false`), `"LlmProvider": "openai"` (API estilo OpenAI: `POST {LlmEndpoint}/chat/completions` — llama-server, LM Studio, vLLM) ou `"ollama"` (`POST {LlmEndpoint}/api/chat`), `"LlmEndpoint": "http://localhost:8081/v1"` (llama-server) ou `"http://localhost:11434"` (Ollama), `"LlmModel": ""` (vazio = primeiro modelo que o servidor listar), `"LlmTimeoutMs": 4000`.
+- **Ativar** em **Configuração → IA** (ou no `configuracoes.json`): `"LlmEnabled": true` (padrão `false`), `"LlmProvider": "openai"` (API estilo OpenAI: `POST {LlmEndpoint}/chat/completions` — llama-server, LM Studio, vLLM) ou `"ollama"` (`POST {LlmEndpoint}/api/chat`), `"LlmEndpoint": "http://localhost:8081/v1"` (llama-server) ou `"http://localhost:11434"` (Ollama), `"LlmModel": ""` (vazio = primeiro modelo que o servidor listar), `"LlmTimeoutMs": 4000`.
 - **Contrato**: o modelo responde `{"actions":[{"intent":"<INTENÇÃO>","phrase":"<frase>"}],"reply":""}`; só valem intenções da lista do app (ou `CarCommand`/`ChatCommand` com uma frase que o `CarCommandParser` aceite); `reply` só é usado para conversa e é **descartado se tiver números** (a IA não pode inventar telemetria). Até 3 ações por frase; timeout curto; qualquer erro/timeout/resposta inválida cai na resposta determinística.
 - **Contexto**: cada chamada leva um resumo da telemetria (pista, carro, volta, combustível, consumo, autonomia, voltas restantes, posição, melhor/última volta) e o modelo não deve inventar números além daqueles.
 - **Memória de conversa (determinística)**: perguntas encadeadas — "quanto estou gastando?" → "e para terminar?" responde quanto falta; "e quantas voltas?" responde a autonomia. Frase nova: "quanto estou gastando?" responde o consumo médio por volta e a base do cálculo.
 - **Frase composta (determinística)**: "coloca 30 litros no box e não troca os pneus" executa as duas partes (até 3), só depois de confirmar que todas passam no parser.
 - **Status na interface**: pílula "IA local: …" ao lado do status de conexão (tooltip com provedor/endpoint/modelo/timeout).
 - **Modelos de raciocínio** (Qwen3/Ornith etc. com `--reasoning on`): o cliente manda `chat_template_kwargs: {"enable_thinking": false}` (Ollama: `"think": false`) para o JSON sair direto em `content`; se ainda assim vier vazio, tenta ler `reasoning_content`. Medido com `Ornith-1.5-9B-Q6_K` em llama-server (8081, GPU): 165–335 ms por chamada.
+- **Escolha do modelo** (mesmo prompt do app, medido em 25/12): 9B em GPU (Ornith-1.5-9B-Q6_K) 165–335 ms; 9B q4 em CPU (deepseek 9B) 1,5–3,0 s; 4B Q3 1,0–1,9 s, mas erra mais o formato (frase composta vira "poe trinta", sem "litros", e é descartada pelo validador). Para jogar em casa: 9B na GPU se sobrar VRAM, ou `-ngl 0 -c 2048 -t 6 -rea off` em CPU (0 GB de VRAM, ~2 s). Em outro PC na LAN (ex.: Xeon): `--host 0.0.0.0`, porta 8081 liberada no firewall, Endpoint `http://IP:8081/v1`, `LlmTimeoutMs` 30000. Provedor externo (Groq/OpenRouter): Endpoint + Modelo + Chave de API, timeout 8000 — a tela avisa que a frase e o resumo da telemetria saem do computador.
 
 ### Dados locais
 
 - Configuração: `%LOCALAPPDATA%\iRacingAssistAI\configuracoes.json`
 - Memória de consumo: `%LOCALAPPDATA%\iRacingAssistAI\memoria_combustivel.json`
 - Log: `%LOCALAPPDATA%\iRacingAssistAI\logs\app-AAAAMMDD.log`
+
+## Teste em pista (roteiro rápido)
+
+1. Abra o iRacing e **entre na pista** (treino/prática/corrida). Depois abra o **Curva Um Voice** pelo atalho — ele conecta sozinho. Se o iRacing estiver rodando como administrador, abra o app como administrador também (UIPI bloqueia o broadcast entre níveis).
+2. Fale pelo **PTT** (padrão Ctrl+Shift+E ou o botão/tecla que você definiu — hoje está "Seta para cima"): segure e fale; toque curto alterna. O texto aparece em "ÚLTIMO COMANDO" e a resposta sai na voz.
+3. O que olhar (para relatar bugs):
+   - a janela conecta e mostra pista/carro/volta/combustível?
+   - comandos de box: `coloca 20 litros no box`, `troca os pneus`, `não troca os pneus`, `limpa tudo` → a faixa **BOX MARCADO** confirma pela telemetria? (os comandos só valem com o piloto dentro do carro)
+   - chat: `vou entrar no pit`, `obrigado` (`manda ok`) → a mensagem sai no chat do iRacing?
+   - alertas: combustível faltando para o fim, bandeira, motor, clima → aparecem e falam na hora certa (sem falar em curva/freio)?
+   - modo **Compacto** segue os números? `quanto de combustível tenho?`, `dá para terminar?`, `onde estou perdendo tempo?`, `como foi minha corrida?`
+   - o cartão **TELEMETRIA** (gráfico de velocidade) aparece depois da 1ª volta completa?
+4. Se algo falhar, guarde e mande: o log `%LOCALAPPDATA%\CurvaUmVoice\logs\app-AAAAMMDD.log`, o relatório do botão **Diagnóstico** (em `relatorios\diagnostico-*.txt`) e o texto que apareceu em "ÚLTIMO COMANDO"/no cartão de voz.
+5. Sem IA: o app funciona só com o catálogo (botão **Comandos válidos**). Com IA ligada (`Configuração > USAR IA`), o servidor precisa estar no ar — se cair, o comportamento é o mesmo de desligada, com até `LlmTimeoutMs` de espera antes do "Não entendi". Se for usar IA no teste, suba o `llama-server` e confira em `Testar conexão`.
 
 ## Estrutura
 
@@ -153,5 +170,7 @@ Cobrem: interpretador de perguntas e de comandos de box/chat, cálculo de combus
 
 - Caminho de leitura e de **escrita** validados contra memória sintética e simulador interno, **não** ainda numa sessão real do iRacing.
 - Comandos de box só são aceitos pelo iRacing com o piloto dentro do carro; se o iRacing estiver elevado (admin) e o app não, o Windows (UIPI) descarta o broadcast — o app detecta e avisa.
-- Sem alertas automáticos, histórico/análise de pilotagem, LLM local, instalador e PTT por botão do volante (próximas etapas).
+- Composto de pneu (seco/chuva) não tem confirmação pela telemetria — o app avisa ao trocar.
+- IA é opcional e só entra quando o determinístico não entende; erro de chave (401), cota (429) ou servidor fora cai no "Não entendi" (a mensagem exata aparece no teste de conexão).
+- Instalador por usuário (HKCU), framework-dependent (.NET 10 Desktop Runtime), sem assinatura de código; o `Instalador-*.exe` (SFX) só é gerado na máquina que tem WinRAR; o modelo Whisper não vai no pacote.
 - A SDK não oferece comando de farol/limpador; isso não é prometido.
