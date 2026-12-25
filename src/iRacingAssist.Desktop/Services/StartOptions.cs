@@ -11,6 +11,9 @@ public sealed class StartOptions
     /// <summary>Modo linha de comando: importa este arquivo .ibt, grava o relatorio e sai.</summary>
     public string? ImportIbtPath { get; init; }
 
+    /// <summary>Modo linha de comando: gera o diagnóstico do ambiente e sai.</summary>
+    public bool Diagnostico { get; init; }
+
     public static StartOptions Parse(string[] args)
     {
         var demo = args.Any(a => a.Equals("--demo", StringComparison.OrdinalIgnoreCase));
@@ -34,6 +37,7 @@ public sealed class StartOptions
             }
         }
 
-        return new StartOptions { Demo = demo, TimeScale = scale, ImportIbtPath = importIbt };
+        var diagnostico = args.Any(a => a.Equals("--diagnostico", StringComparison.OrdinalIgnoreCase));
+        return new StartOptions { Demo = demo, TimeScale = scale, ImportIbtPath = importIbt, Diagnostico = diagnostico };
     }
 }

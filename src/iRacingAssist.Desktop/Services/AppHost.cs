@@ -37,8 +37,7 @@ public sealed class AppHost : IDisposable
         Config = AppConfig.Load();
 
         var logDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "iRacingAssistAI", "logs");
+            iRacingAssist.Core.Config.AppPaths.LogsDirectory);
         Directory.CreateDirectory(logDir);
         _logger = new LoggerConfiguration()
             .MinimumLevel.Information()
@@ -148,6 +147,7 @@ public sealed class AppHost : IDisposable
     public SpeechScheduler Scheduler { get; } = new();
     public PitCommandDispatcher Commands { get; }
     public CommandRouter Router { get; }
+    public bool IsDemoMode => _isDemo;
 
     /// <summary>Assistente hibrido (deterministico primeiro, IA local como reserva). Null quando LlmEnabled=false.</summary>
     public AiAssistant? Ai { get; }

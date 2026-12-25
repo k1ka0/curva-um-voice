@@ -14,8 +14,7 @@ public sealed class LapHistoryStore : IDisposable
     private readonly SqliteConnection _db;
     private readonly object _lock = new();
 
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iRacingAssistAI", "history.db");
+    public static string DefaultPath => iRacingAssist.Core.Config.AppPaths.HistoryFile;
 
     public LapHistoryStore(string? path = null)
     {

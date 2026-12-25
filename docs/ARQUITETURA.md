@@ -112,6 +112,12 @@ texto/fala -> IntentParser (perguntas) --casou--> EngineerSpeech -> resposta
 - `SessionReport`: resumo falado + markdown.
 - `IbtFile`/`IbtImporter` (Telemetry): leitura de `.ibt` mapeado em memória (header 112 B, diskSubHeader 32 B, varHeaders 144 B, YAML, quadros de `bufLen`).
 
+## Produto e caminhos (v1.0)
+- Nome do produto: **Curva Um Voice** — exe `CurvaUmVoice.exe` (AssemblyName), versão 1.0.0; a linha "compatível com iRacing®" é só indicação de compatibilidade.
+- `AppPaths` (Core/Config): `%LOCALAPPDATA%\CurvaUmVoice` com `configuracoes.json`, `history.db`, `memoria_combustivel.json`, `models\`, `relatorios\`, `logs\`; `Migrate` copia os dados da pasta antiga `iRacingAssistAI` na primeira execução.
+- Janela: tamanho normal 1240×1010 e **modo compacto** 470×190 sempre visível; `MainWindow` aplica o estado de tamanho/posição vindo do ViewModel (sem binding em Window.Width, que se mostrou instável).
+- `DiagnosticReport`: diagnóstico do ambiente (botão e `--diagnostico`).
+
 ## Conformidade
 
 - Termos do iRacing: `https://www.iracing.com/legal/` (ToU/EULA) e o artigo de suporte "Third-Party Development: Please Review the iRacing Terms". O iRacing não pré-aprova apps; a responsabilidade é do autor.

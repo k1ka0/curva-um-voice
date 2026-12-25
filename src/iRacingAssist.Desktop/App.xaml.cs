@@ -12,11 +12,23 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        iRacingAssist.Core.Config.AppPaths.MigrateLegacyIfNeeded();
+
         var options = StartOptions.Parse(e.Args);
         if (!string.IsNullOrWhiteSpace(options.ImportIbtPath))
         {
             var code = IbtCli.Run(options.ImportIbtPath);
             Shutdown(code);
+            return;
+        }
+
+        if (options.Diagnostico)
+        {
+            var text = DiagnosticReport.Build(null, iRacingAssist.Core.Config.AppConfig.Load());
+            var file = DiagnosticReport.Save(text);
+            Console.Out.Write(text);
+            Console.Out.WriteLine($"Arquivo: {file}");
+            Shutdown(0);
             return;
         }
 

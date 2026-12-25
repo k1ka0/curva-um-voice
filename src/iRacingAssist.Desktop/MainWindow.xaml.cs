@@ -1,4 +1,5 @@
-﻿using System.Windows;
+using System.ComponentModel;
+using System.Windows;
 using System.Windows.Input;
 using iRacingAssist.Desktop.Services;
 using iRacingAssist.Desktop.Theme;
@@ -15,8 +16,31 @@ public partial class MainWindow : Window
         InitializeComponent();
         _vm = new MainViewModel(host);
         DataContext = _vm;
+        _vm.PropertyChanged += OnViewModelPropertyChanged;
         SourceInitialized += (_, _) => WindowTheme.ApplyDark(this);
+        Loaded += (_, _) => ApplyWindowState();
         Closed += (_, _) => _vm.Dispose();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainViewModel.WindowWidth) or nameof(MainViewModel.WindowHeight)
+            or nameof(MainViewModel.WindowMinWidth) or nameof(MainViewModel.WindowMinHeight)
+            or nameof(MainViewModel.WindowTopmost) or nameof(MainViewModel.WindowResizeMode))
+        {
+            ApplyWindowState();
+        }
+    }
+
+    /// <summary>Aplica o tamanho normal ou o modo compacto (o ViewModel decide; a janela obedece).</summary>
+    private void ApplyWindowState()
+    {
+        MinWidth = _vm.WindowMinWidth;
+        MinHeight = _vm.WindowMinHeight;
+        Topmost = _vm.WindowTopmost;
+        ResizeMode = _vm.WindowResizeMode;
+        Width = _vm.WindowWidth;
+        Height = _vm.WindowHeight;
     }
 
     private void QuestionBox_KeyDown(object sender, KeyEventArgs e)

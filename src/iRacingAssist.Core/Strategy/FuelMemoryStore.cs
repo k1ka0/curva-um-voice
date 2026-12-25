@@ -1,6 +1,8 @@
 using System.Text.Json;
 using iRacingAssist.Core.Telemetry;
 
+using iRacingAssist.Core.Config;
+
 namespace iRacingAssist.Core.Strategy;
 
 /// <summary>
@@ -26,7 +28,7 @@ public sealed class FuelMemoryStore
     }
 
     public static string DefaultPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iRacingAssistAI", "memoria_combustivel.json");
+        AppPaths.FuelMemoryFile;
 
     /// <summary>Chave carro@pista, normalizada. Vazia quando a telemetria ainda nao sabe o carro ou a pista.</summary>
     public static string KeyFor(string? carName, string? trackName)

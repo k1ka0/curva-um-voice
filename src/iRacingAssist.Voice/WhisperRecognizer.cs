@@ -55,8 +55,7 @@ public sealed class WhisperRecognizer : ISpeechRecognizer
     public event Action<string>? Failed;
     public event Action<string>? Diagnostic;
 
-    public static string DefaultModelsDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iRacingAssistAI", "models");
+    public static string DefaultModelsDirectory => iRacingAssist.Core.Config.AppPaths.ModelsDirectory;
 
     public static string DefaultModelPath => Path.Combine(DefaultModelsDirectory, DefaultModelFileName);
 

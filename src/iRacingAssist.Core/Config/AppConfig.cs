@@ -50,7 +50,7 @@ public sealed class AppConfig
     };
 
     public static string DefaultPath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iRacingAssistAI", "configuracoes.json");
+        AppPaths.ConfigFile;
 
     public static AppConfig Load(string? path = null)
     {

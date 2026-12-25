@@ -65,6 +65,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         NextOutputCommand = new RelayCommand(_ => CycleOutput(1));
         PttCommand = new RelayCommand(_ => TogglePttCapture());
         ClearPttCommand = new RelayCommand(_ => ClearPtt());
+        ToggleCompactCommand = new RelayCommand(_ => ToggleCompact());
+        DiagnosticoCommand = new RelayCommand(_ => RunDiagnostic());
 
         AiStatusText = _host.AiStatusShort;
         InputDeviceText = _host.InputDeviceName;
@@ -90,6 +92,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand NextOutputCommand { get; }
     public RelayCommand PttCommand { get; }
     public RelayCommand ClearPttCommand { get; }
+    public RelayCommand ToggleCompactCommand { get; }
+    public RelayCommand DiagnosticoCommand { get; }
 
     // --- Cabecalho / conexao ---
     private string _connectionKey = "off";
@@ -160,6 +164,41 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string InputDeviceText { get => _inputDeviceText; private set => Set(ref _inputDeviceText, value); }
     private string _outputDeviceText = "Padrão do Windows";
     public string OutputDeviceText { get => _outputDeviceText; private set => Set(ref _outputDeviceText, value); }
+    private bool _compact;
+    public double WindowWidth { get => _windowWidth; private set => Set(ref _windowWidth, value); }
+    private double _windowWidth = 1240;
+    public double WindowHeight { get => _windowHeight; private set => Set(ref _windowHeight, value); }
+    private double _windowHeight = 1010;
+    public double WindowMinWidth { get => _windowMinWidth; private set => Set(ref _windowMinWidth, value); }
+    private double _windowMinWidth = 1100;
+    public double WindowMinHeight { get => _windowMinHeight; private set => Set(ref _windowMinHeight, value); }
+    private double _windowMinHeight = 870;
+    public bool WindowTopmost { get => _windowTopmost; private set => Set(ref _windowTopmost, value); }
+    private bool _windowTopmost;
+    public ResizeMode WindowResizeMode { get => _windowResizeMode; private set => Set(ref _windowResizeMode, value); }
+    private ResizeMode _windowResizeMode = ResizeMode.CanResize;
+    public Visibility MainVisibility { get => _mainVisibility; private set => Set(ref _mainVisibility, value); }
+    private Visibility _mainVisibility = Visibility.Visible;
+    public Visibility CompactVisibility { get => _compactVisibility; private set => Set(ref _compactVisibility, value); }
+    private Visibility _compactVisibility = Visibility.Collapsed;
+    public string CompactLine1 { get => _compactLine1; private set => Set(ref _compactLine1, value); }
+    private string _compactLine1 = "—";
+    public string CompactLine2 { get => _compactLine2; private set => Set(ref _compactLine2, value); }
+    private string _compactLine2 = "—";
+    public double[]? ChartBest { get => _chartBest; private set => Set(ref _chartBest, value); }
+    private double[]? _chartBest;
+    public double[]? ChartLast { get => _chartLast; private set => Set(ref _chartLast, value); }
+    private double[]? _chartLast;
+    public string ChartInfo { get => _chartInfo; private set => Set(ref _chartInfo, value); }
+    private string _chartInfo = "";
+    public string ChartBestLabel { get => _chartBestLabel; private set => Set(ref _chartBestLabel, value); }
+    private string _chartBestLabel = "Melhor volta";
+    public string ChartLastLabel { get => _chartLastLabel; private set => Set(ref _chartLastLabel, value); }
+    private string _chartLastLabel = "Última volta";
+    public Visibility ChartVisibility { get => _chartVisibility; private set => Set(ref _chartVisibility, value); }
+    private Visibility _chartVisibility = Visibility.Collapsed;
+    private int _chartLapCount = -1;
+
     private string _aiStatusText = "IA local: desligada";
     public string AiStatusText { get => _aiStatusText; private set => Set(ref _aiStatusText, value); }
     private string _pttText = "não definido";
@@ -190,8 +229,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void ApplySnapshot(TelemetrySnapshot s)
     {
-        _state = _host.Engineer.Process(s, _host.Recorder.Laps, _host.HistorySummary);
+        var laps = _host.Recorder.Laps;
+        _state = _host.Engineer.Process(s, laps, _host.HistorySummary);
         var fuel = _state.Fuel;
+        UpdateCompactLines(fuel, s);
+        if (laps.Count != _chartLapCount)
+        {
+            _chartLapCount = laps.Count;
+            UpdateChart(laps);
+        }
 
         ConnectionKey = s.Mode switch
         {
@@ -463,13 +509,98 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private SessionReport WriteReportFile(TelemetrySnapshot s)
     {
         var report = SessionReport.Build(s.TrackName, s.CarName, s.SessionKind, _host.Recorder.Laps);
-        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "iRacingAssistAI", "relatorios");
+        var directory = AppPaths.ReportsDirectory;
         Directory.CreateDirectory(directory);
         var file = Path.Combine(directory, $"relatorio-{DateTime.Now:yyyyMMdd-HHmmss}.md");
         File.WriteAllText(file, report.Markdown);
         _host.Logger.Information("Relatório pós-sessão: {File} | {Summary}", file, report.VoiceSummary);
         return report;
+    }
+
+    private void UpdateCompactLines(FuelPlan fuel, TelemetrySnapshot s)
+    {
+        var autonomy = fuel.AutonomyLaps is { } laps ? $"{laps:0} volta(s)" : "—";
+        var remaining = fuel.LapsRemaining is { } rest ? rest.ToString() : "—";
+        var position = s.Position is { } pos ? RaceFormat.Ordinal(pos) : "—";
+        CompactLine1 = $"Autonomia {autonomy} · faltam {remaining} · {position}";
+        CompactLine2 = $"Última {RaceFormat.LapTime(s.LapLastSec)} · melhor {RaceFormat.LapTime(s.LapBestSec)}";
+    }
+
+    /// <summary>Gráfico de velocidade: última volta fechada contra a melhor volta válida (101 pontos).</summary>
+    private void UpdateChart(IReadOnlyList<LapRecord> laps)
+    {
+        var withProfile = laps.Where(l => l.Points.Length >= LapRecorder.ProfilePoints).OrderBy(l => l.LapNumber).ToList();
+        var valid = withProfile.Where(l => l.Valid && l.LapTimeSec > 0).ToList();
+        if (valid.Count == 0)
+        {
+            ChartVisibility = Visibility.Collapsed;
+            return;
+        }
+
+        var best = valid.OrderBy(l => l.LapTimeSec).First();
+        var last = withProfile[^1];
+        if (last.LapNumber == best.LapNumber)
+        {
+            var other = valid.Where(l => l.LapNumber != best.LapNumber).OrderBy(l => l.LapNumber).LastOrDefault();
+            if (other is null)
+            {
+                // so uma volta valida: mostra ela contra ela mesma
+                other = best;
+            }
+
+            last = other;
+        }
+
+        ChartBest = best.Points.OrderBy(p => p.Pct).Select(p => p.SpeedKmh).ToArray();
+        ChartLast = last.Points.OrderBy(p => p.Pct).Select(p => p.SpeedKmh).ToArray();
+        ChartBestLabel = $"Melhor · volta {best.LapNumber} · {RaceFormat.LapTime(best.LapTimeSec)}";
+        ChartLastLabel = $"Última · volta {last.LapNumber} · {RaceFormat.LapTime(last.LapTimeSec)}";
+        var diff = last.LapTimeSec - best.LapTimeSec;
+        ChartInfo = $"{diff:+0.00;-0.00;0.00} s".Replace(",", ".");
+        ChartVisibility = Visibility.Visible;
+    }
+
+    private void ToggleCompact()
+    {
+        _compact = !_compact;
+        if (_compact)
+        {
+            WindowMinWidth = 420;
+            WindowMinHeight = 170;
+            WindowWidth = 470;
+            WindowHeight = 190;
+            WindowTopmost = true;
+            WindowResizeMode = ResizeMode.NoResize;
+            MainVisibility = Visibility.Collapsed;
+            CompactVisibility = Visibility.Visible;
+        }
+        else
+        {
+            WindowMinWidth = 1100;
+            WindowMinHeight = 870;
+            WindowWidth = 1240;
+            WindowHeight = 1010;
+            WindowTopmost = false;
+            WindowResizeMode = ResizeMode.CanResize;
+            MainVisibility = Visibility.Visible;
+            CompactVisibility = Visibility.Collapsed;
+        }
+    }
+
+    private void RunDiagnostic()
+    {
+        try
+        {
+            var text = DiagnosticReport.Build(_host, _host.Config);
+            var file = DiagnosticReport.Save(text);
+            _host.Logger.Information("Diagnóstico salvo em {File}", file);
+            ShowAlert($"Diagnóstico salvo em {file}");
+        }
+        catch (Exception ex)
+        {
+            _host.Logger.Warning(ex, "Falha ao gerar o diagnóstico");
+            ShowAlert($"Não consegui gerar o diagnóstico: {ex.Message}");
+        }
     }
 
     private void ShowAlert(string text)

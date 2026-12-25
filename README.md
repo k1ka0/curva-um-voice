@@ -1,8 +1,8 @@
-# iRacing Assist AI
+# Curva Um Voice
 
-Engenheiro de corrida virtual local para Windows: lê a telemetria do iRacing pela SDK oficial (memória compartilhada), calcula estratégia de combustível, responde por voz em português e executa comandos de box/chat pelo broadcast oficial, confirmando pela telemetria.
+Engenheiro de corrida local para Windows, por voz, em português: lê a telemetria do iRacing pela SDK oficial (memória compartilhada, somente leitura), calcula estratégia de combustível, fala por rádio, executa comandos de box/chat pelo broadcast oficial (confirmando pela telemetria), alerta, guarda histórico de voltas e analisa pilotagem. **Compatível com o iRacing®** (marca de terceiros, usada apenas para indicar compatibilidade).
 
-Estado atual: **MVP-0 + v0.2 (comandos de box e chat, memória de consumo, voz com efeito de rádio)** — ver `docs/pendencias.md`.
+Estado atual: **v1.0** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador) — ver `docs/pendencias.md`.
 
 ## O que funciona
 
@@ -21,14 +21,36 @@ Estado atual: **MVP-0 + v0.2 (comandos de box e chat, memória de consumo, voz c
 
 ## Como rodar
 
-Requer .NET SDK 10.
+**Instalado** (por usuário, sem admin):
+```
+instalador\Instalar.bat   -> publica (Release, win-x64), instala em %LOCALAPPDATA%\Programs\CurvaUmVoice,
+                             cria atalhos (Desktop e Menu Iniciar) e a entrada em "Aplicativos instalados"
+instalador\Desinstalar.bat -> remove o app e os atalhos; os dados do usuário continuam em %LOCALAPPDATA%\CurvaUmVoice
+```
+O instalador exige o .NET SDK 10 só na máquina que publica; o app publicado é framework-dependent (precisa do .NET Desktop Runtime 10 na máquina que roda).
 
+**Do código** (Requer .NET SDK 10):
 ```
 INICIAR_IRACING.bat      -> conecta no iRacing (abra o simulador e entre na pista)
 INICIAR_DEMO.bat         -> modo demonstração, com dados simulados (faixa amarela na tela)
+CurvaUmVoice.exe --demo --timescale=10   -> demo acelerada (uma volta de 93 s em ~9,3 s)
+CurvaUmVoice.exe --diagnostico           -> gera relatorios\diagnostico-AAAAMMDD-HHmmss.txt e imprime na saída padrão
+CurvaUmVoice.exe --import-ibt="arquivo.ibt" -> importa um arquivo .ibt (voltas, relatório e histórico)
 ```
 
 No modo demo o simulador interno também aceita os comandos de box, então o ciclo enviar → confirmar funciona sem o jogo.
+
+### Nome, dados e migração
+
+- Produto: **Curva Um Voice** (executável `CurvaUmVoice.exe`, versão 1.0.0).
+- Dados em `%LOCALAPPDATA%\CurvaUmVoice` (`configuracoes.json`, `history.db`, `memoria_combustivel.json`, `models\\`, `relatorios\\`, `logs\\`).
+- Na primeira execução o app **copia** o que existia em `%LOCALAPPDATA%\iRacingAssistAI` (config, memória, histórico, modelo Whisper, relatórios) sem apagar o original.
+
+### Modo compacto, diagnóstico e gráfico
+
+- Botão **Compacto** no rodapé: janela pequena (470×190), sempre visível, com combustível grande, autonomia, voltas restantes, posição, última/melhor volta e a faixa de alerta; **Expandir** volta ao tamanho normal.
+- Botão **Diagnóstico**: salva um relatório do ambiente (versão, iRacing e elevação, memória compartilhada, app.ini, síntese/reconhecimento, modelo Whisper, consentimento de fala, dispositivos, joysticks, dados/histórico, IA local) em `relatorios\\`.
+- **Gráfico de telemetria** (cartão TELEMETRIA): velocidade por distância da volta (101 pontos) — última volta (vermelho) contra a melhor válida (cinza), com a diferença de tempo; aparece depois da primeira volta completa.
 
 ### Voz
 
@@ -82,11 +104,14 @@ Arquitetura híbrida (docs/010): o **determinístico responde primeiro** (inten�
 ## Estrutura
 
 ```
-src/iRacingAssist.Core       domínio, combustível, intenções, comandos de box/chat e dispatcher (sem dependências)
-src/iRacingAssist.Telemetry  leitura da SDK, fonte simulada, poller, broadcast (P/Invoke) e ElevationGuard
-src/iRacingAssist.Voice      voz SAPI, DSP do rádio (biquads), bips, reprodução NAudio
-src/iRacingAssist.Desktop    aplicativo WPF (MVVM), instanciação manual, Serilog
-tests/iRacingAssist.Tests    xUnit (213 testes)
+src/iRacingAssist.Core       domínio, combustível, intenções, comandos, alertas, análise, caminhos do produto (sem dependências)
+src/iRacingAssist.Telemetry  leitura da SDK e de .ibt, fonte simulada, poller, broadcast (P/Invoke), ElevationGuard
+src/iRacingAssist.Voice      voz SAPI, Whisper local (Whisper.net + VAD NAudio), DSP do rádio, bips
+src/iRacingAssist.History    histórico em SQLite (sessões, voltas, perfis de 101 pontos)
+src/iRacingAssist.AI         IA local opcional (OpenAI-compatível/Ollama) — só como reserva do determinístico
+src/iRacingAssist.Desktop    aplicativo WPF (MVVM), instanciação manual, Serilog, CLI (diagnóstico, .ibt)
+tests/iRacingAssist.Tests    xUnit (348 testes)
+instalador/                  Instalar.bat / Desinstalar.bat (por usuário)
 docs/                        arquitetura, matriz da SDK, pendências, análise da referência (iRacing AI Radio)
 ```
 

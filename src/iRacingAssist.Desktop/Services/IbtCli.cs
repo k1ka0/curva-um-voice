@@ -20,7 +20,7 @@ public static class IbtCli
             Console.WriteLine($"Voltas: {result.Laps} (válidas: {result.ValidLaps})");
             Console.WriteLine($"Resumo: {result.Summary}");
 
-            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "iRacingAssistAI", "relatorios");
+            var directory = iRacingAssist.Core.Config.AppPaths.ReportsDirectory;
             Directory.CreateDirectory(directory);
             var reportFile = Path.Combine(directory, $"ibt-{Path.GetFileNameWithoutExtension(path)}-{DateTime.Now:yyyyMMdd-HHmmss}.md");
             File.WriteAllText(reportFile, result.Markdown);
