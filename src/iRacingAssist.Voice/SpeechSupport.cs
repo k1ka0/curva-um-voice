@@ -16,6 +16,10 @@ public sealed record SpeechSupportInfo(
 
 public static class SpeechSupport
 {
+    /// <summary>Reconhecedor certo para esta maquina: WinRT (pacote de Fala pt-BR) e, se nao houver, SAPI desktop.</summary>
+    public static ISpeechRecognizer CreateRecognizer() =>
+        WinRtRecognizer.IsSupported() ? new WinRtRecognizer() : new WindowsRecognizer();
+
     public const string MissingRecognizerMessage =
         "Reconhecimento de voz do Windows indisponível: instale o pacote de Fala em português (Brasil) nas configurações de Idioma do Windows. Enquanto isso, use o campo de texto.";
 

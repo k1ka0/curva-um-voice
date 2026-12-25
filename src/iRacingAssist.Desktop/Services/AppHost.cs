@@ -41,6 +41,7 @@ public sealed class AppHost : IDisposable
         Config.Save();
         _logger.Information("Iniciando iRacing Assist AI. Demo={Demo} Margem={Margin}", options.Demo, Config.MarginLaps);
 
+        _macros = ChatMacroLibrary.Load();
         Memory = new FuelMemoryStore();
         Engineer = new RaceEngineerService(marginLaps: Config.MarginLaps, memory: Memory);
         Commands = new PitCommandDispatcher(_sender, () => Engineer.State, () => _macros);
@@ -50,8 +51,7 @@ public sealed class AppHost : IDisposable
             RadioEffectEnabled = Config.RadioEffect,
             BeepsEnabled = Config.RadioBeeps,
         };
-        Recognizer = new WindowsRecognizer();
-        _macros = ChatMacroLibrary.Load();
+        Recognizer = SpeechSupport.CreateRecognizer();
         _logger.Information("Voz: {SynthStatus} | {SynthVoice} | radio={Radio} beeps={Beeps}", Synth.StatusMessage, Synth.ActiveVoiceName, Config.RadioEffect, Config.RadioBeeps);
         _logger.Information("Reconhecimento: {RecStatus}", Recognizer.StatusMessage);
         _logger.Information("Atalhos de chat do app.ini: {Count} ({Slots})", _macros.Count, string.Join(",", _macros.Slots.Keys.OrderBy(x => x)));

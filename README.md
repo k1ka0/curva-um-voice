@@ -30,11 +30,15 @@ INICIAR_DEMO.bat         -> modo demonstração, com dados simulados (faixa amar
 
 No modo demo o simulador interno também aceita os comandos de box, então o ciclo enviar → confirmar funciona sem o jogo.
 
-### Voz (Windows SAPI)
+### Voz (Windows)
 
-- **Síntese**: Microsoft Maria Desktop (pt-BR) — funcionando, com efeito de rádio e bips (ligáveis em `configuracoes.json`: `RadioEffect`, `RadioBeeps`).
-- **Reconhecimento**: o ditado pt-BR do Windows depende do pacote de **Fala** do idioma pt-BR, que **não está instalado nesta máquina**. Sem ele, o painel avisa e o campo de texto faz o mesmo caminho. Instalação: Configurações → Hora e idioma → Idioma e região → Português (Brasil) → Opções de idioma → **Reconhecimento de fala**.
-- **Hotkey de escuta**: `Ctrl+Shift+E` (ou botão "Ouvir"); a escuta para sozinha após 6 s.
+- **Síntese**: Microsoft Maria Desktop (pt-BR) pelo SAPI, com efeito de rádio e bips (ligáveis em `configuracoes.json`: `RadioEffect`, `RadioBeeps`).
+- **Reconhecimento**: o app usa a API moderna do Windows (`Windows.Media.SpeechRecognition`, WinRT) — o `System.Speech` (SAPI desktop) **não recebe reconhecedor pt-BR** nem com o pacote de Fala instalado. Requisitos no Windows (já atendidos nesta máquina):
+  1. Configurações → Hora e idioma → Idioma e região → Português (Brasil) → Opções de idioma → **Reconhecimento de fala** instalado;
+  2. Configurações → Privacidade e segurança → **Fala** → **Reconhecimento de fala online** ligado (o reconhecedor não inicia sem esse aceite; código de erro 0x80045509);
+  3. Configurações → Privacidade e segurança → **Microfone** → "Permitir que aplicativos da área de trabalho acessem o microfone" ligado.
+- **Uso**: `Ctrl+Shift+E` ou botão **Ouvir** → a escuta dura 6 s (o silêncio encerra antes, sem erro). Fale "quanto combustível tenho?" ou "coloca 30 litros". Sem os requisitos, o painel explica o que falta e o campo de texto faz o mesmo caminho.
+- Se o Windows não reconhecer a fala, o app mostra a mensagem; o log em `%LOCALAPPDATA%\iRacingAssistAI\logs` registra o que aconteceu.
 
 ### Dados locais
 

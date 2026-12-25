@@ -62,4 +62,22 @@ public class SpeechEngineTests
             Assert.Contains("Fala", recognizer.StatusMessage);
         }
     }
+
+    [Fact]
+    public void Fabrica_EscolheUmReconhecedorDisponivelNaMaquina()
+    {
+        using var recognizer = SpeechSupport.CreateRecognizer();
+
+        Assert.False(string.IsNullOrWhiteSpace(recognizer.StatusMessage));
+        if (WinRtRecognizer.IsSupported())
+        {
+            Assert.IsType<WinRtRecognizer>(recognizer);
+            Assert.True(recognizer.IsAvailable);
+            Assert.DoesNotContain("indispon", recognizer.StatusMessage, StringComparison.OrdinalIgnoreCase);
+        }
+        else if (SpeechSupport.Probe().HasPtBrRecognizer)
+        {
+            Assert.True(recognizer.IsAvailable);
+        }
+    }
 }

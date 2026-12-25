@@ -361,8 +361,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             _listenTimer.Stop();
             ListeningVisibility = Visibility.Collapsed;
-            VoiceDetailText = message.Length > 120 ? "Sem o pacote de Fala pt-BR no Windows. Use o campo de texto abaixo." : message;
+            // a mensagem completa vai para a resposta; o rotulo fica curto e neutro
+            VoiceDetailText = "Reconhecimento indisponível: veja a mensagem na resposta abaixo.";
             LastAnswerText = message;
+            _host.Logger.Warning("Reconhecimento de voz indisponível: {Message}", message);
         });
     }
 
