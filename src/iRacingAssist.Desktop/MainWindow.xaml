@@ -218,10 +218,16 @@
 
                     <Grid>
                         <TextBlock Text="VOZ" Style="{StaticResource Rotulo}"/>
-                        <Border HorizontalAlignment="Right" Background="#2A1012" BorderBrush="#B91C1C" BorderThickness="1" CornerRadius="10" Padding="8,3"
-                                Visibility="{Binding ListeningVisibility}">
-                            <TextBlock Text="● OUVINDO" FontSize="11" FontWeight="Bold" Foreground="#FCA5A5"/>
-                        </Border>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Border Background="#3B2A08" BorderBrush="#B45309" BorderThickness="1" CornerRadius="10" Padding="8,3" Margin="0,0,6,0"
+                                    Visibility="{Binding VoiceModeVisibility}">
+                                <TextBlock Text="{Binding VoiceModeText}" FontSize="11" FontWeight="Bold" Foreground="#FCD34D"/>
+                            </Border>
+                            <Border Background="#2A1012" BorderBrush="#B91C1C" BorderThickness="1" CornerRadius="10" Padding="8,3"
+                                    Visibility="{Binding ListeningVisibility}">
+                                <TextBlock Text="● OUVINDO" FontSize="11" FontWeight="Bold" Foreground="#FCA5A5"/>
+                            </Border>
+                        </StackPanel>
                     </Grid>
 
                     <StackPanel Grid.Row="1" Margin="0,8,0,0">

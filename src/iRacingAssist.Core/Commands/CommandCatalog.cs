@@ -12,6 +12,7 @@ public sealed record CommandCatalogData(
     IReadOnlyList<ActionItem> BoxCommands,
     IReadOnlyList<ActionItem> SdkCommands,
     IReadOnlyList<ActionItem> AppCommands,
+    IReadOnlyList<ActionItem> VoiceCommands,
     IReadOnlyList<ActionItem> ChatCommands,
     IReadOnlyList<string> Limitations);
 
@@ -76,6 +77,14 @@ public static class CommandCatalog
         new("ApplyRacePlan", "aplica o plano no box", "Marca a próxima parada com o combustível do plano e re-marca depois de cada parada (precisa de \"APLICAR PLANO NO BOX\" ligado em Configuração)."),
     };
 
+    /// <summary>Comandos de voz que controlam como o engenheiro fala (silencio, so nas retas, normal).</summary>
+    public static IReadOnlyList<ActionItem> VoiceCommands { get; } = new ActionItem[]
+    {
+        new("MuteVoice", "silêncio", "O engenheiro para de falar por conta própria; avisos críticos continuam (conforme \"AVISOS CRÍTICOS NO SILÊNCIO\" em Configuração)."),
+        new("StraightsOnlyVoice", "fala só nas retas", "Só fala quando o carro está em linha reta; avisos críticos falam na hora."),
+        new("NormalVoice", "volta a falar", "Volta ao normal: responde e avisa como antes."),
+    };
+
     /// <summary>Frases sociais que disparam um atalho de chat do app.ini (descrição mostra o texto do atalho).</summary>
     private static readonly (ChatMacroKind Kind, string Phrase)[] ChatExamples =
     {
@@ -114,7 +123,7 @@ public static class CommandCatalog
             chat.Add(new ActionItem(kind.ToString(), phrase, description));
         }
 
-        return new CommandCatalogData(Questions, BoxCommands, SdkCommands, AppCommands, chat, Limitations);
+        return new CommandCatalogData(Questions, BoxCommands, SdkCommands, AppCommands, VoiceCommands, chat, Limitations);
     }
 
     /// <summary>Filtra os itens pelo termo (sem acento/caixa). Termo vazio devolve tudo.</summary>

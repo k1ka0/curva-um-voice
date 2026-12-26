@@ -43,7 +43,7 @@ sai das interfaces documentadas (leitura do memory map + broadcast oficial), seg
 - Testes: spotter (lado, frente lento, histerese/cooldown, pit), relativos (distância/gap/ordem),
   incidentes/reparo, parser das perguntas, demo com carros.
 
-## v2.0 — Voz: silêncio, "só nas retas" e prioridades
+## v2.0 — Voz: silêncio, "só nas retas" e prioridades — **ENTREGUE**
 
 - Comandos novos (grupo *Voz* nos Comandos válidos): "silêncio" / "para de falar" / "cala a boca"
   (mudo; só avisos de segurança e críticos continuam), "volta a falar" / "pode falar",

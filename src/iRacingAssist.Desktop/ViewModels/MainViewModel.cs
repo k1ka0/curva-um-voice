@@ -28,6 +28,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _listenTimer;
     private readonly DispatcherTimer _speechTimer;
     private readonly PlanOfferCoordinator _planOffer = new();
+    private readonly StraightDetector _straight = new();
+    private SpeechMode _voiceMode = SpeechMode.Normal;
+    private string _voiceModeText = "";
+    public string VoiceModeText { get => _voiceModeText; private set => Set(ref _voiceModeText, value); }
+    private Visibility _voiceModeVisibility = Visibility.Collapsed;
+    public Visibility VoiceModeVisibility { get => _voiceModeVisibility; private set => Set(ref _voiceModeVisibility, value); }
     private bool _awaitingPlanAnswer;
     private DateTime _planAnswerDeadline;
     private DispatcherTimer? _offerSpeakTimer;
@@ -667,7 +673,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             || _host.Ptt.IsPressed
             || _host.Synth.IsSpeaking;
 
-        var message = _host.Scheduler.TryDequeue(DateTimeOffset.Now, driverBusy, _host.Synth.IsSpeaking);
+        var now = DateTimeOffset.Now;
+        var isStraight = _straight.Update(t, now);
+        var message = _host.Scheduler.TryDequeue(now, driverBusy, _host.Synth.IsSpeaking, _voiceMode, isStraight, _host.Config.CriticalAlertsInSilence);
         if (message is null) return;
 
         _host.Synth.Speak(message.Text);
@@ -692,7 +700,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void MaybeOfferPlan(TelemetrySnapshot s)
     {
         if (!_host.Config.PlanOfferEnabled || _awaitingPlanAnswer) return;
-        if (_host.Ptt.IsCapturing || _host.Recognizer.IsListening || _host.Synth.IsSpeaking || _host.Scheduler.PendingCount > 0) return;
+        if (_host.Ptt.IsCapturing || _host.Recognizer.IsListening || _host.Synth.IsSpeaking) return;
         if (!_planOffer.ShouldOffer(s, _state.Plan)) return;
 
         _planOffer.MarkOffered();
@@ -874,6 +882,21 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // durante a espera da oferta do plano, "silêncio"/"fala só nas retas"/"volta a falar" sao comandos de voz
+        // (exceto "pode falar", que ali e a resposta "sim" para ouvir o plano)
+        if (_awaitingPlanAnswer && DateTime.Now <= _planAnswerDeadline)
+        {
+            var voiceBeforeOffer = VoiceCommandParser.Parse(text);
+            var soundsLikeOfferYes = voiceBeforeOffer == VoiceCommand.Normal &&
+                                     (IntentParser.Normalize(text).Contains("pode falar", StringComparison.Ordinal));
+            if (voiceBeforeOffer != VoiceCommand.None && !soundsLikeOfferYes)
+            {
+                _awaitingPlanAnswer = false;
+                ApplyVoiceCommand(voiceBeforeOffer, text);
+                return;
+            }
+        }
+
         if (_awaitingPlanAnswer && DateTime.Now <= _planAnswerDeadline)
         {
             _awaitingPlanAnswer = false;
@@ -902,6 +925,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             // respondeu outra coisa: segue o fluxo normal (e atende o que o piloto pediu)
         }
 
+        var voiceCommand = VoiceCommandParser.Parse(text);
+        if (voiceCommand != VoiceCommand.None)
+        {
+            ApplyVoiceCommand(voiceCommand, text);
+            return;
+        }
+
         var result = _host.Router.Route(text);
 
         if (!result.Understood && _host.Ai is not null)
@@ -917,6 +947,38 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             _host.PlanAuto.OnManualCommand(_host.Commands.LastRequestKind);
         }
+    }
+
+    /// <summary>Silêncio / só nas retas / normal: muda como o engenheiro fala (só o app; nada vai para o simulador).</summary>
+    private void ApplyVoiceCommand(VoiceCommand command, string spoken)
+    {
+        _voiceMode = command switch
+        {
+            VoiceCommand.Mute => SpeechMode.Mute,
+            VoiceCommand.StraightsOnly => SpeechMode.StraightsOnly,
+            _ => SpeechMode.Normal,
+        };
+
+        VoiceModeText = _voiceMode switch
+        {
+            SpeechMode.Mute => "SILENCIADO",
+            SpeechMode.StraightsOnly => "SÓ EM RETAS",
+            _ => "",
+        };
+        VoiceModeVisibility = _voiceMode == SpeechMode.Normal ? Visibility.Collapsed : Visibility.Visible;
+
+        var reply = _voiceMode switch
+        {
+            SpeechMode.Mute => _host.Config.CriticalAlertsInSilence
+                ? "Silêncio ativado. Só avisos críticos de segurança."
+                : "Silêncio ativado. Nenhum aviso será falado.",
+            SpeechMode.StraightsOnly => "Certo: falo só nas retas, e avisos críticos falam na hora.",
+            _ => "Voz normal de volta.",
+        };
+
+        LastAnswerText = reply;
+        _host.Logger.Information("Modo de voz: {Command} ({Spoken}) -> {Text}", command, spoken, reply);
+        _host.Synth.Speak(reply);
     }
 
     private static readonly string[] ApplyPlanPhrases =

@@ -36,13 +36,34 @@ public sealed class SpeechScheduler
     /// Devolve a proxima mensagem a falar, ou null. driverBusy = freando/curva ou piloto falando;
     /// synthesizerBusy = ainda tocando a fala anterior.
     /// </summary>
-    public SpeechMessage? TryDequeue(DateTimeOffset now, bool driverBusy, bool synthesizerBusy)
+    public SpeechMessage? TryDequeue(DateTimeOffset now, bool driverBusy, bool synthesizerBusy,
+        SpeechMode mode = SpeechMode.Normal, bool isStraight = false, bool criticalAllowedInMute = true)
     {
         if (_queue.Count == 0) return null;
+
+        if (mode == SpeechMode.Mute)
+        {
+            // no silencio: descarta tudo o que nao e critico; critico fala na hora (se permitido)
+            if (!criticalAllowedInMute)
+            {
+                _queue.Clear();
+                return null;
+            }
+
+            _queue.RemoveAll(m => m.Severity != AlertSeverity.Critical);
+            if (_queue.Count == 0) return null;
+            if (synthesizerBusy) return null;
+            if (_lastSpokenAt is { } lastMute && now - lastMute < MinimumGap) return null;
+            return Take(_queue[0], now);
+        }
+
         _queue.RemoveAll(m => m.Severity != AlertSeverity.Critical && now - m.CreatedAt > MessageTtl);
         if (_queue.Count == 0) return null;
         if (synthesizerBusy) return null;
         if (_lastSpokenAt is { } last && now - last < MinimumGap) return null;
+
+        // "so nas retas": o que nao e critico espera a reta
+        var busy = driverBusy || (mode == SpeechMode.StraightsOnly && !isStraight);
 
         foreach (var message in _queue)
         {
@@ -53,11 +74,11 @@ public sealed class SpeechScheduler
 
             if (message.Severity == AlertSeverity.Important)
             {
-                if (!driverBusy) return Take(message, now);
+                if (!busy) return Take(message, now);
                 continue;
             }
 
-            if (driverBusy || HasHigherPending()) continue;
+            if (busy || HasHigherPending()) continue;
             if (_lastInfoAt is { } lastInfo && now - lastInfo < InfoGap) continue;
             _lastInfoAt = now;
             return Take(message, now);

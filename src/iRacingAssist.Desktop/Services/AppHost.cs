@@ -225,6 +225,7 @@ public sealed class AppHost : IDisposable
         Config.PlanAutoApply = updated.PlanAutoApply;
         Config.PlanAutoApplyTires = updated.PlanAutoApplyTires;
         Config.SpotterEnabled = updated.SpotterEnabled;
+        Config.CriticalAlertsInSilence = updated.CriticalAlertsInSilence;
         Config.SpeechVolume = Math.Clamp(updated.SpeechVolume, 0, 100);
         Config.SpeechRate = Math.Clamp(updated.SpeechRate, -10, 10);
         var voiceChanged = !string.Equals(Config.VoiceName ?? "", updated.VoiceName ?? "", StringComparison.OrdinalIgnoreCase);

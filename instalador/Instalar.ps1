@@ -9,7 +9,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $produto = "Curva Um Voice"
-$versao = "1.9.0"
+$versao = "2.0.0"
 $raiz = Split-Path -Parent $PSScriptRoot
 $pacote = Join-Path $PSScriptRoot "app"
 if (-not $Origem) {
