@@ -20,9 +20,9 @@
     <Product>Curva Um Voice</Product>
     <AssemblyTitle>Curva Um Voice</AssemblyTitle>
     <Description>Engenheiro de corrida local por voz — telemetria pela SDK oficial do iRacing</Description>
-    <Version>2.3.0</Version>
-    <AssemblyVersion>2.3.0.0</AssemblyVersion>
-    <FileVersion>2.3.0.0</FileVersion>
+    <Version>2.4.0</Version>
+    <AssemblyVersion>2.4.0.0</AssemblyVersion>
+    <FileVersion>2.4.0.0</FileVersion>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

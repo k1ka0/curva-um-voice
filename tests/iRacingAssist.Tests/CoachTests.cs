@@ -373,7 +373,7 @@ public class CoachTests
         var data = CommandCatalog.Build();
         Assert.Equal(25, data.Questions.Count);
         Assert.Equal(2, data.CoachCommands.Count);
-        Assert.Equal(58, data.Questions.Count + data.BoxCommands.Count + data.SdkCommands.Count + data.AppCommands.Count + data.VoiceCommands.Count + data.CoachCommands.Count + data.ChatCommands.Count);
+        Assert.Equal(60, data.Questions.Count + data.BoxCommands.Count + data.SdkCommands.Count + data.AppCommands.Count + data.VoiceCommands.Count + data.CoachCommands.Count + data.ChatCommands.Count);
         Assert.Equal(EngineerIntent.AskCorner, IntentParser.Parse(data.Questions.First(q => q.Intent == EngineerIntent.AskCorner).Phrase));
         Assert.Equal(EngineerIntent.AskGoal, IntentParser.Parse(data.Questions.First(q => q.Intent == EngineerIntent.AskGoal).Phrase));
         Assert.Contains(data.CoachCommands, c => CornerCommandParser.Parse(c.Phrase, out _) == CornerCommand.Mute);

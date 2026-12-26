@@ -1,0 +1,18 @@
+<Window x:Class="iRacingAssist.Desktop.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Curva Um Voice — legenda"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False"
+        ResizeMode="NoResize" SizeToContent="WidthAndHeight" MinWidth="420">
+    <Border x:Name="Card" Background="#D20B0E14" BorderBrush="#55FFFFFF" BorderThickness="1" CornerRadius="12"
+            Padding="16,9" MaxWidth="860" MouseLeftButtonDown="Card_MouseLeftButtonDown" Cursor="SizeAll"
+            TextOptions.TextFormattingMode="Display">
+        <StackPanel>
+            <TextBlock x:Name="PlanLine" FontFamily="Bahnschrift" FontSize="15" FontWeight="SemiBold" Foreground="#F8FAFC"
+                       TextWrapping="Wrap" TextOptions.TextFormattingMode="Display"/>
+            <TextBlock x:Name="AnswerLine" FontSize="13" Foreground="#FCD34D" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock x:Name="StatusLine" FontSize="11" Foreground="#A7B3C4" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+    </Border>
+</Window>

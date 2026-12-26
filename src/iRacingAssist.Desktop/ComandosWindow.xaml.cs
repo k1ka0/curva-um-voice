@@ -40,7 +40,7 @@ public partial class ComandosWindow : Window
         AddGroup("PERGUNTAS AO ENGENHEIRO", "respondidas com os números da sua telemetria", questions.Select(q => (q.Phrase, q.Description)));
         AddGroup("COMANDOS DE BOX", "marcam ou desmarcam serviços no box — o iRacing executa e o app confirma pela telemetria", box.Select(b => (b.Phrase, b.Description)));
         AddGroup("COMANDOS DO SIMULADOR (SDK)", "comandos oficiais do iRacing que não mexem no box nem no chat", sdk.Select(s => (s.Phrase, s.Description)));
-        AddGroup("PLANO DE CORRIDA (APP)", "aplica o plano no box sem você precisar marcar na mão", app.Select(a => (a.Phrase, a.Description)));
+        AddGroup("PLANO E LEGENDA (APP)", "aplica o plano no box e liga/desliga a legenda flutuante", app.Select(a => (a.Phrase, a.Description)));
         AddGroup("VOZ", "você decide quando ele fala", voice.Select(v => (v.Phrase, v.Description)));
         AddGroup("COACH (APP)", "corrigir ou silenciar curvas", coach.Select(c => (c.Phrase, c.Description)));
         AddGroup("CHAT", "disparam os atalhos AutoChatStr do seu app.ini", chat.Select(c => (c.Phrase, c.Description)));

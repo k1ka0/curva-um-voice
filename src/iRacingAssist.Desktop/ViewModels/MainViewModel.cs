@@ -42,6 +42,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private DispatcherTimer? _offerSpeakTimer;
     private readonly DispatcherTimer _alertHideTimer;
     private RaceEngineerState _state = new();
+    private OverlayWindow? _overlay;
 
     public MainViewModel(AppHost host)
     {
@@ -84,6 +85,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         AiStatusText = _host.AiStatusShort;
         InputDeviceText = _host.InputDeviceName;
         OutputDeviceText = _host.OutputDeviceName;
+
+        PropertyChanged += (_, e) =>
+        {
+            if (_overlay is not { IsVisible: true }) return;
+            if (e.PropertyName is nameof(PlanText) or nameof(LastAnswerText) or nameof(FieldText) or nameof(PositionText) or nameof(SessionText))
+            {
+                UpdateOverlay();
+            }
+        };
+
+        if (_host.Config.OverlayVisible) SetOverlay(true, persist: false);
         PttText = _host.Ptt.Binding.Display;
 
         _host.Ptt.Pressed += OnPttPressed;
@@ -1033,9 +1045,62 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _host.Synth.Speak(reply);
     }
 
+    /// <summary>Liga/desliga a legenda flutuante sobre o jogo (janela transparente sempre no topo; nada vai para o simulador).</summary>
+    private void SetOverlay(bool visible, bool persist = true)
+    {
+        if (visible)
+        {
+            if (_overlay is null)
+            {
+                _overlay = new OverlayWindow();
+            }
+
+            if (!_overlay.IsVisible) _overlay.Show();
+            UpdateOverlay();
+        }
+        else
+        {
+            _overlay?.Hide();
+        }
+
+        if (persist && _host.Config.OverlayVisible != visible)
+        {
+            _host.Config.OverlayVisible = visible;
+            try
+            {
+                _host.Config.Save();
+            }
+            catch (Exception ex)
+            {
+                _host.Logger.Warning(ex, "Falha ao salvar a preferência da legenda");
+            }
+        }
+    }
+
+    private void UpdateOverlay()
+    {
+        if (_overlay is null) return;
+        var statusParts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(SessionText)) statusParts.Add(SessionText);
+        if (!string.IsNullOrWhiteSpace(PositionText) && PositionText != "—") statusParts.Add(PositionText);
+        if (!string.IsNullOrWhiteSpace(FieldText)) statusParts.Add(FieldText);
+        _overlay.SetContent(PlanText, LastAnswerText, string.Join(" · ", statusParts));
+    }
+
     /// <summary>Silêncio / só nas retas / normal: muda como o engenheiro fala (só o app; nada vai para o simulador).</summary>
     private void ApplyVoiceCommand(VoiceCommand command, string spoken)
     {
+        if (command is VoiceCommand.ShowOverlay or VoiceCommand.HideOverlay)
+        {
+            var show = command == VoiceCommand.ShowOverlay;
+            SetOverlay(show);
+            var overlayReply = show ? "Legenda ligada." : "Legenda desligada.";
+            LastAnswerText = overlayReply;
+            _host.Logger.Information("Overlay: {Command} ({Spoken}) -> {Reply}", command, spoken, overlayReply);
+            _host.Synth.Speak(overlayReply);
+            return;
+        }
+
         _voiceMode = command switch
         {
             VoiceCommand.Mute => SpeechMode.Mute,
@@ -1170,5 +1235,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _host.Ptt.CaptureCancelled -= OnPttCaptureCancelled;
         _host.Recognizer.Recognized -= OnRecognized;
         _host.Recognizer.Failed -= OnRecognizerFailed;
+        try
+        {
+            _overlay?.Close();
+        }
+        catch (Exception)
+        {
+            // janela ja fechada
+        }
     }
 }

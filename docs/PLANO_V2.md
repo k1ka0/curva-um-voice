@@ -93,7 +93,7 @@ sai das interfaces documentadas (leitura do memory map + broadcast oficial), seg
   determinístico ("não tenho esse dado").
 - Continua local ou provedor com a chave do usuário (aviso de privacidade já existe).
 
-## v2.4 — Overlay (legenda sobre o jogo) — opcional, permitido
+## v2.4 — Overlay (legenda sobre o jogo) — opcional, permitido — **ENTREGUE**
 
 - Janela WPF transparente, topmost, sem foco (opcional click-through): linha do plano + última
   resposta/alertas; posição e conteúdo configuráveis; comandos "mostra a legenda"/"esconde a legenda".

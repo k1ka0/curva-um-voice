@@ -7,6 +7,12 @@ public enum VoiceCommand
     Mute,
     StraightsOnly,
     Normal,
+
+    /// <summary>Liga a legenda flutuante sobre o jogo (overlay).</summary>
+    ShowOverlay,
+
+    /// <summary>Desliga a legenda flutuante.</summary>
+    HideOverlay,
 }
 
 /// <summary>Interpretador deterministico dos comandos de voz ("silencio", "fala so nas retas", "volta a falar").</summary>
@@ -14,6 +20,16 @@ public static class VoiceCommandParser
 {
     private static readonly (VoiceCommand Command, string[] Phrases)[] Rules =
     {
+        (VoiceCommand.HideOverlay, new[]
+        {
+            "esconde a legenda", "tira a legenda", "desliga a legenda", "esconde o overlay", "fecha a legenda",
+            "oculta a legenda", "tira o overlay",
+        }),
+        (VoiceCommand.ShowOverlay, new[]
+        {
+            "mostra a legenda", "liga a legenda", "abre a legenda", "mostra o overlay", "liga o overlay",
+            "mostra a sobreposicao", "mostra a legenda no jogo",
+        }),
         (VoiceCommand.StraightsOnly, new[]
         {
             "so nas retas", "fala so nas retas", "fala apenas nas retas", "fala somente nas retas", "somente nas retas",

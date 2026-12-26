@@ -27,6 +27,9 @@ public sealed class AppConfig
     /// <summary>Coach automatico no treino/teste (erros repetidos nas duas ultimas voltas).</summary>
     public bool CoachAutoEnabled { get; set; } = true;
 
+    /// <summary>Legenda flutuante sobre o jogo (overlay) ligada — lembrada entre execucoes.</summary>
+    public bool OverlayVisible { get; set; }
+
     public int SpeechVolume { get; set; } = 80;
     public int SpeechRate { get; set; } = 0;
     public string VoiceName { get; set; } = "";

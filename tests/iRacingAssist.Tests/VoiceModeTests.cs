@@ -22,6 +22,12 @@ public class VoiceModeTests
     [InlineData("pode falar", VoiceCommand.Normal)]
     [InlineData("fala normal", VoiceCommand.Normal)]
     [InlineData("desmuta", VoiceCommand.Normal)]
+    [InlineData("mostra a legenda", VoiceCommand.ShowOverlay)]
+    [InlineData("liga a legenda", VoiceCommand.ShowOverlay)]
+    [InlineData("mostra o overlay", VoiceCommand.ShowOverlay)]
+    [InlineData("esconde a legenda", VoiceCommand.HideOverlay)]
+    [InlineData("tira a legenda", VoiceCommand.HideOverlay)]
+    [InlineData("desliga a legenda", VoiceCommand.HideOverlay)]
     public void ComandosDeVoz(string text, VoiceCommand expected)
     {
         Assert.Equal(expected, VoiceCommandParser.Parse(text));
