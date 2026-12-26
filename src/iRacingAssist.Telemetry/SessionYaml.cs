@@ -33,6 +33,15 @@ public sealed class SessionYaml
         public string? TrackDisplayName { get; set; }
         public string? TrackLength { get; set; }
         public string? TrackConfigName { get; set; }
+        public WeekendOptionsYaml? WeekendOptions { get; set; }
+    }
+
+    public sealed class WeekendOptionsYaml
+    {
+        /// <summary>Numero ou "unlimited" (ver ParseIncidentLimit no IRacingSdkSource).</summary>
+        public string? IncidentLimit { get; set; }
+        public string? IncidentWarningInitialLimit { get; set; }
+        public string? IncidentWarningSubsequentLimit { get; set; }
     }
 
     public sealed class SessionInfoYaml
@@ -72,5 +81,7 @@ public sealed class SessionYaml
         public int CarIdx { get; set; }
         public string? CarScreenName { get; set; }
         public string? CarNumber { get; set; }
+        public string? UserName { get; set; }
+        public int? CarClassID { get; set; }
     }
 }

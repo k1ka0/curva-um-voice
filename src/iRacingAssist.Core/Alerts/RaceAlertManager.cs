@@ -1,4 +1,5 @@
 using iRacingAssist.Core.Engineer;
+using iRacingAssist.Core.Race;
 using iRacingAssist.Core.Formatting;
 using iRacingAssist.Core.Strategy;
 using iRacingAssist.Core.Telemetry;
@@ -31,6 +32,15 @@ public sealed class RaceAlertManager
     private DateTimeOffset? _positionSince;
     private int? _announcedPosition;
     private int? _lastLapAnnounced;
+    private int? _lastIncidentCount;
+    private bool _incidentHalfAnnounced;
+    private double? _lastRepairMandatory;
+    private double? _lastOptRepair;
+    private double? _lastTow;
+    private readonly Spotter _spotter = new();
+
+    /// <summary>Spotter por voz (carro ao lado / perigo à frente) — ligado por padrao; Configuracao pode desligar.</summary>
+    public bool SpotterEnabled { get; set; } = true;
 
     /// <summary>Segundos que uma nova posicao precisa se manter antes de ser anunciada.</summary>
     public int PositionConfirmSeconds { get; set; } = 8;
@@ -47,6 +57,9 @@ public sealed class RaceAlertManager
         EvaluateFuel(state, alerts, now);
         EvaluatePosition(t, alerts, now);
         EvaluateLastLap(t, alerts);
+        EvaluateIncidents(t, alerts, now);
+        EvaluateRepair(t, alerts, now);
+        if (SpotterEnabled) alerts.AddRange(_spotter.Evaluate(state, now));
         return alerts;
     }
 
@@ -61,6 +74,12 @@ public sealed class RaceAlertManager
         _wasRaining = null;
         _lastAutonomyStep = null;
         _shortfallAnnounced = false;
+        _lastIncidentCount = null;
+        _incidentHalfAnnounced = false;
+        _lastRepairMandatory = null;
+        _lastOptRepair = null;
+        _lastTow = null;
+        _spotter.Reset();
         _lastPosition = null;
         _positionSince = null;
         _announcedPosition = null;
@@ -135,6 +154,71 @@ public sealed class RaceAlertManager
 
         _previousWarnings = current;
         _warningsInit = true;
+    }
+
+    private void EvaluateIncidents(TelemetrySnapshot t, List<RaceAlert> alerts, DateTimeOffset now)
+    {
+        if (t.IncidentCount is not { } count) return;
+        var increased = _lastIncidentCount is { } before && count > before;
+        _lastIncidentCount = count;
+        if (t.IncidentLimit is not { } limit || limit <= 0)
+        {
+            _incidentHalfAnnounced = false;
+            return;
+        }
+
+        var remaining = limit - count;
+        if (remaining <= 0)
+        {
+            if (increased) TryEmit(alerts, "incident.limit", AlertSeverity.Critical, $"Você atingiu o limite de incidentes: {count} de {limit}.", now, TimeSpan.FromSeconds(15));
+            _incidentHalfAnnounced = true;
+            return;
+        }
+
+        if (remaining <= 2)
+        {
+            _incidentHalfAnnounced = true;
+            if (increased) TryEmit(alerts, "incident.limit", AlertSeverity.Critical, $"Atenção: {count} de {limit} incidentes. {(remaining == 1 ? "Mais um" : "Mais dois")} e você é punido.", now, TimeSpan.FromSeconds(15));
+            return;
+        }
+
+        if (count >= limit / 2 && !_incidentHalfAnnounced)
+        {
+            _incidentHalfAnnounced = true;
+            TryEmit(alerts, "incident.half", AlertSeverity.Important, $"Você chegou à metade do limite de incidentes: {count} de {limit}.", now, TimeSpan.FromSeconds(120));
+        }
+        else if (count < limit / 2)
+        {
+            _incidentHalfAnnounced = false;
+        }
+    }
+
+    private void EvaluateRepair(TelemetrySnapshot t, List<RaceAlert> alerts, DateTimeOffset now)
+    {
+        if (t.TowTimeSec is { } tow && tow > 0.5 && (_lastTow is null || _lastTow <= 0.5))
+        {
+            TryEmit(alerts, "tow", AlertSeverity.Important, $"Guincho a caminho: {Math.Ceiling(tow)} segundos.", now, TimeSpan.FromSeconds(30));
+        }
+
+        _lastTow = t.TowTimeSec;
+
+        var mandatory = t.PitRepairLeftSec ?? 0;
+        var optional = t.PitOptRepairLeftSec ?? 0;
+        if (mandatory > 0.5 || optional > 0.5)
+        {
+            var grew = mandatory > (_lastRepairMandatory ?? 0) + 1.0;
+            var isNew = (_lastRepairMandatory ?? 0) <= 0.5 && (_lastOptRepair ?? 0) <= 0.5;
+            if (grew || isNew)
+            {
+                var parts = new List<string>();
+                if (mandatory > 0.5) parts.Add($"reparo obrigatório de {Math.Ceiling(mandatory)} segundos");
+                if (optional > 0.5) parts.Add($"reparo opcional de {Math.Ceiling(optional)} segundos");
+                TryEmit(alerts, "repair", AlertSeverity.Important, "No box: " + string.Join(" e ", parts) + ".", now, TimeSpan.FromSeconds(20));
+            }
+        }
+
+        _lastRepairMandatory = mandatory;
+        _lastOptRepair = optional;
     }
 
     private void EvaluateWeather(RaceEngineerState state, List<RaceAlert> alerts, DateTimeOffset now)

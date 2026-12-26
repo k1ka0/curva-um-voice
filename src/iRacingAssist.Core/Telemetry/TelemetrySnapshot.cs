@@ -91,4 +91,34 @@ public sealed record TelemetrySnapshot
 
     /// <summary>Inicios oficiais dos setores (SplitTimeInfo.Sectors), em pct da volta. Null = usar tercos.</summary>
     public double[]? SectorStartPcts { get; init; }
+
+    // --- Outros carros (arrays indexados por CarIdx) ---
+    public int? PlayerCarIdx { get; init; }
+    public double[]? CarIdxLapDistPct { get; init; }
+    public double[]? CarIdxLastLapTime { get; init; }
+    public int[]? CarIdxPosition { get; init; }
+    public int[]? CarIdxClassPosition { get; init; }
+
+    /// <summary>irsdk_TrkLoc: -1 fora do mundo, 0 fora da pista, 1 no box, 2 aproximando o box, 3 na pista.</summary>
+    public int[]? CarIdxTrackSurface { get; init; }
+
+    public bool[]? CarIdxOnPitRoad { get; init; }
+
+    /// <summary>Tempo atras do lider (segundos) por carro — usado para o gap dos relativos.</summary>
+    public double[]? CarIdxF2Time { get; init; }
+
+    public string[]? CarIdxDriverName { get; init; }
+    public string[]? CarIdxCarNumber { get; init; }
+    public int[]? CarIdxClassId { get; init; }
+    public int? PlayerClassId { get; init; }
+
+    /// <summary>CarLeftRight da SDK: 0 desligado, 1 limpo, 2 carro a esquerda, 3 a direita, 4 dos dois lados, 5 dois a esquerda, 6 dois a direita.</summary>
+    public int? CarLeftRight { get; init; }
+
+    // --- Incidentes, dano e guincho ---
+    public int? IncidentCount { get; init; }
+    public int? IncidentLimit { get; init; }
+    public double? PitRepairLeftSec { get; init; }
+    public double? PitOptRepairLeftSec { get; init; }
+    public double? TowTimeSec { get; init; }
 }

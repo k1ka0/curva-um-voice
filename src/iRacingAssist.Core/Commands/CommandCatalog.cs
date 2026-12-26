@@ -35,6 +35,12 @@ public static class CommandCatalog
         new(EngineerIntent.GetPosition, "qual minha posição?", "Posição e total de carros."),
         new(EngineerIntent.GetBoxStatus, "o que está marcado no box?", "Serviços marcados no box (combustível, pneus, reparo...)."),
         new(EngineerIntent.GetRacePlan, "como está o plano?", "Corrida longa: quantas paradas, janela da próxima parada e quanto colocar em cada uma."),
+        new(EngineerIntent.GetSide, "tem carro do meu lado?", "Carro à esquerda, à direita ou dos dois lados (dados CarLeftRight do SDK)."),
+        new(EngineerIntent.GetCarAhead, "quem está na minha frente?", "Carro da frente: nome, número, distância em metros e gap em segundos."),
+        new(EngineerIntent.GetCarBehind, "quem está atrás de mim?", "Carro de trás: nome, número, distância em metros e gap em segundos."),
+        new(EngineerIntent.GetLeader, "quanto estou do líder?", "Líder da corrida e líder da sua classe, com o gap."),
+        new(EngineerIntent.GetIncidents, "quantos incidentes eu tenho?", "Incidentes da sessão e quanto falta para o limite."),
+        new(EngineerIntent.GetRepair, "quanto tempo de reparo?", "Reparo obrigatório/opcional no box e tempo de guincho."),
         new(EngineerIntent.Help, "ajuda", "Resumo do que dá para perguntar."),
     };
 

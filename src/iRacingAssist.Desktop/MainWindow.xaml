@@ -116,6 +116,7 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="POSIÇÃO" Style="{StaticResource Rotulo}"/>
                             <TextBlock Text="{Binding PositionText}" FontFamily="Bahnschrift" FontSize="20" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding FieldText}" FontSize="10.5" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="VELOCIDADE" Style="{StaticResource Rotulo}"/>

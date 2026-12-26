@@ -36,6 +36,20 @@ public static class IntentParser
         (EngineerIntent.GetSessionInfo, new[] { "que sessao", "qual sessao", "tipo de sessao", "qual circuito", "que circuito", "qual pista", "que pista", "que carro", "qual carro", "sessao atual", "que volta" }),
         (EngineerIntent.VehicleControlUnsupported, new[] { "farol", "farois", "limpador", "pisca" }),
         (EngineerIntent.GetFuelLevel, new[] { "combustivel", "gasolina", "quantos litros", "nivel de combustivel", "no tanque" }),
+        (EngineerIntent.GetSide, new[] { "carro do meu lado", "carro ao meu lado", "carro do lado", "alguem do meu lado", "alguem ao lado",
+            "tem carro do lado", "tem alguem do meu lado", "tem carro ao lado", "carro na esquerda", "carro na direita", "carro a esquerda",
+            "carro a direita", "posso mudar de faixa", "esta limpo do lado", "tem carro na esquerda", "tem carro na direita" }),
+        (EngineerIntent.GetCarAhead, new[] { "carro da frente", "quem esta na minha frente", "quem esta na frente", "quem vem na frente",
+            "esta na minha frente", "distancia para o da frente", "quanto para o da frente" }),
+        (EngineerIntent.GetCarBehind, new[] { "carro de tras", "quem esta atras", "quem esta atras de mim", "tem alguem atras", "carro atras",
+            "distancia para o de tras", "quanto para o de tras", "quem vem atras" }),
+        (EngineerIntent.GetLeader, new[] { "quem e o lider", "quem lidera", "quanto para o lider", "distancia para o lider", "onde esta o lider",
+            "lider da classe", "quanto estou do lider", "quanto falta para o lider", "gap para o lider", "quem e o lider da minha classe" }),
+        (EngineerIntent.GetIncidents, new[] { "quantos incidentes", "meus incidentes", "incidentes eu tenho", "limite de incidentes",
+            "quanto falta para o limite", "quanto de incidente", "estou com quantos incidentes", "incidentes" }),
+        (EngineerIntent.GetRepair, new[] { "quanto tempo de reparo", "tem reparo", "tem dano", "quanto de reparo", "quanto de dano",
+            "preciso de reparo", "vou precisar de reparo", "reparo obrigatorio", "tem guincho", "quanto tempo para reparar",
+            "reparar o carro", "quanto tempo de dano" }),
     };
 
     public static EngineerIntent Parse(string? text)

@@ -37,6 +37,24 @@ public enum EngineerIntent
     /// <summary>Plano de corrida: paradas, janela da proxima parada e quanto colocar (corrida longa).</summary>
     GetRacePlan,
 
+    /// <summary>Tem carro do lado? (CarLeftRight da SDK).</summary>
+    GetSide,
+
+    /// <summary>Quem esta na frente / distancia e gap para o carro da frente.</summary>
+    GetCarAhead,
+
+    /// <summary>Quem esta atras / distancia e gap para o carro de tras.</summary>
+    GetCarBehind,
+
+    /// <summary>Lider e lider da classe.</summary>
+    GetLeader,
+
+    /// <summary>Incidentes da sessao e limite.</summary>
+    GetIncidents,
+
+    /// <summary>Tempo de reparo (obrigatorio/opcional) e guincho.</summary>
+    GetRepair,
+
     /// <summary>Comando de box resolvido por CarCommandParser e entregue ao dispatcher.</summary>
     CarCommand,
 

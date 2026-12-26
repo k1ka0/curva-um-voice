@@ -167,6 +167,11 @@
                         </Grid>
                         <Grid Margin="0,6,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="SPOTTER POR VOZ" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Style="{StaticResource Roda}" Content="{Binding SpotterText}" Command="{Binding ToggleSpotterCommand}" HorizontalAlignment="Left"/>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="HISTÓRICO DE VOLTAS" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
                             <Button Grid.Column="1" Style="{StaticResource Roda}" Content="{Binding HistoryText}" Command="{Binding ToggleHistoryCommand}" HorizontalAlignment="Left"/>
                         </Grid>

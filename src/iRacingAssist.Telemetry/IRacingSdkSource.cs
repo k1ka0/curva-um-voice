@@ -234,6 +234,86 @@ public sealed class IRacingSdkSource : ITelemetrySource, IDisposable
         return null;
     }
 
+    private double[]? DoubleArr(string name)
+    {
+        if (!_vars.TryGetValue(name, out var info) || info.Count <= 0) return null;
+        var size = info.Type switch { 4 => 4, 5 => 8, _ => 0 };
+        if (size == 0 || info.Offset + info.Count * size > _row.Length) return null;
+        var arr = new double[info.Count];
+        for (var i = 0; i < info.Count; i++)
+        {
+            var o = info.Offset + i * size;
+            arr[i] = info.Type == 4 ? BitConverter.ToSingle(_row, o) : BitConverter.ToDouble(_row, o);
+        }
+
+        return arr;
+    }
+
+    private int[]? IntArr(string name)
+    {
+        if (!_vars.TryGetValue(name, out var info) || info.Count <= 0) return null;
+        if (info.Offset + info.Count * 4 > _row.Length) return null;
+        var arr = new int[info.Count];
+        for (var i = 0; i < info.Count; i++)
+        {
+            var o = info.Offset + i * 4;
+            arr[i] = info.Type == 4 ? (int)BitConverter.ToSingle(_row, o) : BitConverter.ToInt32(_row, o);
+        }
+
+        return arr;
+    }
+
+    private bool[]? BoolArr(string name)
+    {
+        if (!_vars.TryGetValue(name, out var info) || info.Count <= 0) return null;
+        if (info.Type == 1 && info.Offset + info.Count <= _row.Length)
+        {
+            var arr = new bool[info.Count];
+            for (var i = 0; i < info.Count; i++) arr[i] = _row[info.Offset + i] != 0;
+            return arr;
+        }
+
+        if (info.Type == 2 && info.Offset + info.Count * 4 <= _row.Length)
+        {
+            var arr = new bool[info.Count];
+            for (var i = 0; i < info.Count; i++) arr[i] = BitConverter.ToInt32(_row, info.Offset + i * 4) != 0;
+            return arr;
+        }
+
+        return null;
+    }
+
+    private static string[]? DriverTextArray(SessionYaml? session, Func<SessionYaml.DriverEntry, string?> pick)
+    {
+        var drivers = session?.DriverInfo?.Drivers;
+        if (drivers is not { Count: > 0 }) return null;
+        var max = drivers.Max(d => d.CarIdx);
+        if (max is < 0 or > 128) return null;
+        var arr = new string[max + 1];
+        for (var i = 0; i < arr.Length; i++) arr[i] = "";
+        foreach (var d in drivers.Where(d => d.CarIdx is >= 0 and <= 128))
+        {
+            arr[d.CarIdx] = (pick(d) ?? "").Trim();
+        }
+
+        return arr;
+    }
+
+    private static int[]? DriverIntArray(SessionYaml? session, Func<SessionYaml.DriverEntry, int?> pick)
+    {
+        var drivers = session?.DriverInfo?.Drivers;
+        if (drivers is not { Count: > 0 }) return null;
+        var max = drivers.Max(d => d.CarIdx);
+        if (max is < 0 or > 128) return null;
+        var arr = new int[max + 1];
+        foreach (var d in drivers.Where(d => d.CarIdx is >= 0 and <= 128))
+        {
+            arr[d.CarIdx] = pick(d) ?? 0;
+        }
+
+        return arr;
+    }
+
     private TelemetrySnapshot BuildSnapshot()
     {
         var session = _session;
@@ -299,7 +379,34 @@ public sealed class IRacingSdkSource : ITelemetrySource, IDisposable
             EngineWarnings = I("EngineWarnings"),
             TrackLengthKm = ParseTrackLengthKm(session?.WeekendInfo?.TrackLength),
             SectorStartPcts = _sectorStarts,
+            PlayerCarIdx = driverIdx,
+            CarIdxLapDistPct = DoubleArr("CarIdxLapDistPct"),
+            CarIdxLastLapTime = DoubleArr("CarIdxLastLapTime"),
+            CarIdxPosition = IntArr("CarIdxPosition"),
+            CarIdxClassPosition = IntArr("CarIdxClassPosition"),
+            CarIdxTrackSurface = IntArr("CarIdxTrackSurface"),
+            CarIdxOnPitRoad = BoolArr("CarIdxOnPitRoad"),
+            CarIdxF2Time = DoubleArr("CarIdxF2Time"),
+            CarIdxDriverName = DriverTextArray(session, d => d.UserName),
+            CarIdxCarNumber = DriverTextArray(session, d => d.CarNumber),
+            CarIdxClassId = DriverIntArray(session, d => d.CarClassID),
+            PlayerClassId = driver?.CarClassID,
+            CarLeftRight = I("CarLeftRight"),
+            IncidentCount = I("PlayerCarMyIncidentCount"),
+            IncidentLimit = ParseIncidentLimit(session?.WeekendInfo?.WeekendOptions?.IncidentLimit),
+            PitRepairLeftSec = F("PitRepairLeft"),
+            PitOptRepairLeftSec = F("PitOptRepairLeft"),
+            TowTimeSec = F("PlayerCarTowTime"),
         };
+    }
+
+    /// <summary>IncidentLimit do YAML: numero &gt; 0 ou "unlimited" (null).</summary>
+    public static int? ParseIncidentLimit(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var v = value.Trim().Trim('"');
+        if (v.StartsWith("unlimited", StringComparison.OrdinalIgnoreCase)) return null;
+        return int.TryParse(v, out var n) && n > 0 ? n : null;
     }
 
     public static int? ParseLaps(string? value)

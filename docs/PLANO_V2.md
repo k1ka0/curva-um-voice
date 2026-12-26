@@ -15,7 +15,7 @@ sai das interfaces documentadas (leitura do memory map + broadcast oficial), seg
   `docs/pendencias.md` + instalador; UI conferida por screenshot.
 - Não falar em cima de curva/freada; avisos de segurança têm prioridade.
 
-## v1.9 — Pacote de corrida (spotter + relativos + incidentes + reparo)
+## v1.9 — Pacote de corrida (spotter + relativos + incidentes + reparo) — **ENTREGUE**
 
 **SDK a acrescentar no `TelemetrySnapshot`** (via `IRacingSdkSource`, com demo correspondente):
 `CarIdxLapDistPct[]`, `CarIdxLap[]`, `CarIdxPosition[]`, `CarIdxClassPosition[]`,

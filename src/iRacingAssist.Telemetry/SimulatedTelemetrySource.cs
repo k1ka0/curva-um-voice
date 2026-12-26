@@ -43,6 +43,22 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, ICarCommandSend
     public const int WetFromLap = 15;
     public const int WetToLap = 24;      // depois ainda seca (25..28) antes de ficar seco
     public const int DryingToLap = 28;
+    public const int DemoCarCount = 6;
+
+    private sealed record DemoDriver(int CarIdx, string Name, string Number, double Offset, double Pace, int Side);
+
+    // 5 "outros" carros para exercitar spotter e relativos: um mais rapido que passa pela esquerda,
+    // um mais rapido a frente, um ao lado direito que cai para tras, um lento a frente (alcancado nas
+    // primeiras voltas) e um atras. Ritmo 1.0 = a volta do piloto (93 s).
+    private static readonly DemoDriver[] DemoDrivers =
+    {
+        new(0, "Você", "01", 0.0, 1.0, 0),
+        new(1, "João Silva", "12", -0.020, 1.035, 2),
+        new(2, "Bruno Costa", "3", 0.030, 1.02, 0),
+        new(3, "Marcos Lima", "7", -0.002, 0.985, 3),
+        new(4, "Ana Souza", "21", 0.35, 0.75, 0),
+        new(5, "Pedro Rocha", "9", -0.15, 0.97, 0),
+    };
     private static readonly double[] SimSectors = { 0.0, 1.0 / 3.0, 2.0 / 3.0 };
 
     public SimulatedTelemetrySource(double timeScale = 1.0) : this(() => DateTime.UtcNow, timeScale)
@@ -99,6 +115,49 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, ICarCommandSend
 
         var lastLap = (93.104 + 0.05 * Math.Sin(raceSeconds * 0.013)) / pace;
         const double bestLap = 92.901;
+
+        // outros carros: progresso em voltas = voltas decorridas x ritmo + offset
+        var raceLaps = raceSeconds / LapSeconds;
+        var progress = new double[DemoDrivers.Length];
+        for (var i = 0; i < DemoDrivers.Length; i++) progress[i] = raceLaps * DemoDrivers[i].Pace + DemoDrivers[i].Offset;
+        var order = Enumerable.Range(0, DemoDrivers.Length).OrderByDescending(i => progress[i]).ToArray();
+        var carPosition = new int[DemoDrivers.Length];
+        for (var r = 0; r < order.Length; r++) carPosition[order[r]] = r + 1;
+        var lapPct = new double[DemoDrivers.Length];
+        var carLastLap = new double[DemoDrivers.Length];
+        var carSurface = new int[DemoDrivers.Length];
+        for (var i = 0; i < DemoDrivers.Length; i++)
+        {
+            var p0 = progress[i] % 1.0;
+            if (p0 < 0) p0 += 1;
+            lapPct[i] = p0;
+            carLastLap[i] = i == 0 ? lastLap : 93.104 / DemoDrivers[i].Pace;
+            carSurface[i] = 3;
+        }
+
+        if (lap is 2 or 3) carSurface[4] = 0;   // Ana Souza "sai da pista" nas voltas 2 e 3
+
+        var leftRight = 1;
+        var sawLeft = false;
+        var sawRight = false;
+        for (var i = 1; i < DemoDrivers.Length; i++)
+        {
+            if (carSurface[i] != 3 || DemoDrivers[i].Side == 0) continue;
+            var d = lapPct[i] - lapPct[0];
+            if (d > 0.5) d -= 1;
+            if (d < -0.5) d += 1;
+            if (Math.Abs(d) * TrackLengthKm > 0.012) continue;   // ~12 m: ao lado
+            if (DemoDrivers[i].Side == 2) sawLeft = true;
+            if (DemoDrivers[i].Side == 3) sawRight = true;
+        }
+
+        if (sawLeft && sawRight) leftRight = 4;
+        else if (sawLeft) leftRight = 2;
+        else if (sawRight) leftRight = 3;
+
+        var leaderProgress = progress.Max();
+        var carF2 = new double[DemoDrivers.Length];
+        for (var i = 0; i < DemoDrivers.Length; i++) carF2[i] = Math.Max(0, (leaderProgress - progress[i]) * LapSeconds);
         var sessionTimeRemain = TotalLaps * LapSeconds - raceSeconds;
 
         int flags;
@@ -190,9 +249,9 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, ICarCommandSend
             LapCurrentSec = tInLap,
             LapLastSec = lastLap,
             LapBestSec = bestLap,
-            Position = 4,
-            ClassPosition = 4,
-            TotalCars = 12,
+            Position = carPosition[0],
+            ClassPosition = carPosition[0],
+            TotalCars = DemoDrivers.Length,
             SessionTimeSec = raceSeconds,
             SessionTimeRemainSec = sessionTimeRemain,
             SessionLapsRemain = TotalLaps - lap + 1,
@@ -209,6 +268,24 @@ public sealed class SimulatedTelemetrySource : ITelemetrySource, ICarCommandSend
             EngineWarnings = 0,
             TrackLengthKm = TrackLengthKm,
             SectorStartPcts = SimSectors,
+            PlayerCarIdx = 0,
+            CarIdxLapDistPct = lapPct,
+            CarIdxLastLapTime = carLastLap,
+            CarIdxPosition = carPosition,
+            CarIdxClassPosition = carPosition,
+            CarIdxTrackSurface = carSurface,
+            CarIdxOnPitRoad = new bool[DemoDrivers.Length],
+            CarIdxF2Time = carF2,
+            CarIdxDriverName = DemoDrivers.Select(d => d.Name).ToArray(),
+            CarIdxCarNumber = DemoDrivers.Select(d => d.Number).ToArray(),
+            CarIdxClassId = Enumerable.Repeat(1, DemoDrivers.Length).ToArray(),
+            PlayerClassId = 1,
+            CarLeftRight = leftRight,
+            IncidentCount = 0,
+            IncidentLimit = 17,
+            PitRepairLeftSec = 0,
+            PitOptRepairLeftSec = 0,
+            TowTimeSec = 0,
         };
     }
 

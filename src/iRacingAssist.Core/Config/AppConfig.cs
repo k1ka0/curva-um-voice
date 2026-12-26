@@ -18,6 +18,9 @@ public sealed class AppConfig
     /// <summary>Marcar tambem a troca dos 4 pneus em cada parada quando o plano e aplicado automaticamente.</summary>
     public bool PlanAutoApplyTires { get; set; }
 
+    /// <summary>Spotter por voz (carro ao lado e perigo a frente), estilo Crew Chief.</summary>
+    public bool SpotterEnabled { get; set; } = true;
+
     public int SpeechVolume { get; set; } = 80;
     public int SpeechRate { get; set; } = 0;
     public string VoiceName { get; set; } = "";

@@ -229,6 +229,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _planText = "";
     public string PlanText { get => _planText; private set => Set(ref _planText, value); }
 
+    private string _fieldText = "";
+    public string FieldText { get => _fieldText; private set => Set(ref _fieldText, value); }
+
     // ---------------------------------------------------------------------
 
     private void OnSnapshotArrived(TelemetrySnapshot snapshot)
@@ -335,6 +338,35 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LapTimesText = s.Mode == SourceMode.Disconnected
             ? "—"
             : $"Melhor {RaceFormat.LapTime(s.LapBestSec)} · Última {RaceFormat.LapTime(s.LapLastSec)}";
+
+        FieldText = BuildFieldText(_state, s);
+    }
+
+    private static string BuildFieldText(RaceEngineerState state, TelemetrySnapshot s)
+    {
+        var parts = new List<string>();
+        var f = state.Field;
+        if (f.Available)
+        {
+            if (f.CarAhead is { } ahead)
+            {
+                var gap = ahead.GapSeconds is { } g ? $"{RaceFormat.Number(g, "0.0")} s" : "gap —";
+                parts.Add($"Frente: {gap} ({(int)Math.Round(ahead.DistanceMeters)} m)");
+            }
+
+            if (f.CarBehind is { } behind)
+            {
+                var gap = behind.GapSeconds is { } g ? $"{RaceFormat.Number(g, "0.0")} s" : "gap —";
+                parts.Add($"Atrás: {gap} ({(int)Math.Round(behind.DistanceMeters)} m)");
+            }
+        }
+
+        if (s.IncidentCount is { } incidents)
+        {
+            parts.Add(s.IncidentLimit is { } limit ? $"Incidentes: {incidents}/{limit}" : $"Incidentes: {incidents}");
+        }
+
+        return string.Join(" · ", parts);
     }
 
     private static (string Key, string Text, string Detail) DescribeVerdict(FuelPlan fuel, SourceMode mode)

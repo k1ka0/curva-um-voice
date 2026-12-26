@@ -1,6 +1,7 @@
 using System.Globalization;
 using iRacingAssist.Core.Analysis;
 using iRacingAssist.Core.Engineer;
+using iRacingAssist.Core.Race;
 using iRacingAssist.Core.Formatting;
 using iRacingAssist.Core.Strategy;
 using iRacingAssist.Core.Telemetry;
@@ -30,6 +31,12 @@ public static class EngineerSpeech
         EngineerIntent.GetPosition => Position(state),
         EngineerIntent.GetBoxStatus => BoxStatus(state),
         EngineerIntent.GetRacePlan => Plan(state),
+        EngineerIntent.GetSide => Side(state),
+        EngineerIntent.GetCarAhead => CarAhead(state),
+        EngineerIntent.GetCarBehind => CarBehind(state),
+        EngineerIntent.GetLeader => Leader(state),
+        EngineerIntent.GetIncidents => Incidents(state),
+        EngineerIntent.GetRepair => Repair(state),
         EngineerIntent.VehicleControlUnsupported => "Não tenho comando para faróis ou outros controles do carro: a SDK do iRacing não expõe isso de forma documentada.",
         EngineerIntent.Help => "Você pode perguntar quanto combustível tem, quantas voltas dá, se dá para terminar, quanto economizar, onde está perdendo tempo, sua volta ideal, sua melhor volta guardada ou sua posição. E pode falar comandos de box: coloca trinta litros, abastece até o fim, troca os pneus dianteiros, ativa o reparo rápido, limpa o para-brisa, ou limpa tudo. Também dá para começar ou parar a gravação de telemetria e recarregar as texturas. A lista completa está no botão Comandos válidos, na janela do app.",
         _ => "Não entendi. Experimente perguntar: quanto combustível tenho?",
@@ -37,6 +44,107 @@ public static class EngineerSpeech
 
     private static string Plan(RaceEngineerState s) =>
         s.Plan.Available ? s.Plan.Summary : $"Ainda não consigo montar o plano: {s.Plan.UnavailableReason}.";
+
+    private static string Numbers(double value, string format = "0.0") =>
+        value.ToString(format, System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+
+    private static string WholeSeconds(double seconds)
+    {
+        var rounded = (int)Math.Round(seconds);
+        return rounded == 1 ? "1 segundo" : $"{rounded} segundos";
+    }
+
+    private static string MetersText(double meters) =>
+        meters >= 1000 ? $"{Numbers(meters / 1000)} quilômetros" : $"{(int)Math.Round(meters / 5.0) * 5} metros";
+
+    private static string Side(RaceEngineerState s)
+    {
+        if (s.Telemetry.Mode == SourceMode.Disconnected) return "Sem conexão com o iRacing.";
+        if (!s.Telemetry.OnTrack) return "Você não está na pista.";
+        return s.Telemetry.CarLeftRight switch
+        {
+            null or 0 => "Não tenho a leitura de carro ao lado agora.",
+            1 => "Está limpo: nenhum carro do seu lado.",
+            2 => "Tem um carro à sua esquerda.",
+            3 => "Tem um carro à sua direita.",
+            4 => "Atenção: tem carro dos dois lados!",
+            5 => "Tem dois carros à sua esquerda.",
+            6 => "Tem dois carros à sua direita.",
+            var other => $"Leitura de carro ao lado: código {other}.",
+        };
+    }
+
+    private static string NeighborSentence(NeighborCar neighbor, string where)
+    {
+        var c = neighbor.Car;
+        var who = c.Number.Length > 0 ? $"{c.Name}, carro {c.Number}" : c.Name;
+        var gap = neighbor.GapSeconds is { } g ? $" Cerca de {Numbers(g)} segundos." : "";
+        return $"{who} está {MetersText(neighbor.DistanceMeters)} {where}.{gap}";
+    }
+
+    private static string CarAhead(RaceEngineerState s)
+    {
+        if (!s.Field.Available) return "Ainda não tenho os dados dos outros carros na telemetria.";
+        return s.Field.CarAhead is { } ahead ? NeighborSentence(ahead, "à frente") : "Não tem ninguém na sua frente na sua classe.";
+    }
+
+    private static string CarBehind(RaceEngineerState s)
+    {
+        if (!s.Field.Available) return "Ainda não tenho os dados dos outros carros na telemetria.";
+        return s.Field.CarBehind is { } behind ? NeighborSentence(behind, "atrás") : "Não tem ninguém atrás de você na sua classe.";
+    }
+
+    private static string Leader(RaceEngineerState s)
+    {
+        var f = s.Field;
+        if (!f.Available) return "Ainda não tenho os dados dos outros carros na telemetria.";
+        if (f.Leader is not { } leader) return "Não sei quem é o líder agora.";
+        if (leader.IsPlayer)
+        {
+            var alsoClass = f.ClassLeader is { IsPlayer: true } || f.ClassLeader is null;
+            return alsoClass ? "Você é o líder da corrida e da sua classe!" : "Você é o líder da corrida!";
+        }
+
+        var gapLeader = f.GapToLeaderSeconds is { } g ? $", {WholeSeconds(g)} atrás de você." : ".";
+        var text = $"O líder é {leader.Name}, carro {leader.Number}{gapLeader}";
+        if (f.ClassLeader is { } cl && cl.ClassId == s.Telemetry.PlayerClassId)
+        {
+            if (cl.IsPlayer)
+            {
+                text += " Você é o líder da sua classe.";
+            }
+            else if (cl.CarIdx != leader.CarIdx)
+            {
+                var gapClass = f.GapToClassLeaderSeconds is { } gc ? $", {WholeSeconds(gc)} à frente" : "";
+                text += $" Líder da sua classe: {cl.Name}, carro {cl.Number}{gapClass}.";
+            }
+        }
+
+        return text;
+    }
+
+    private static string Incidents(RaceEngineerState s)
+    {
+        if (s.Telemetry.IncidentCount is not { } count) return "Não tenho a contagem de incidentes agora.";
+        if (s.Telemetry.IncidentLimit is { } limit && limit > 0)
+        {
+            var left = limit - count;
+            if (left <= 0) return $"Você está com {count} de {limit} incidentes — limite atingido.";
+            return $"Você tem {count} de {limit} incidentes; faltam {left} para a punição.";
+        }
+
+        return count == 1 ? "Você tem 1 incidente nesta sessão." : $"Você tem {count} incidentes nesta sessão.";
+    }
+
+    private static string Repair(RaceEngineerState s)
+    {
+        var t = s.Telemetry;
+        var parts = new List<string>();
+        if (t.PitRepairLeftSec is { } mandatory && mandatory > 0.5) parts.Add($"reparo obrigatório de {Math.Ceiling(mandatory)} segundos");
+        if (t.PitOptRepairLeftSec is { } optional && optional > 0.5) parts.Add($"reparo opcional de {Math.Ceiling(optional)} segundos");
+        if (t.TowTimeSec is { } tow && tow > 0.5) parts.Add($"guincho em {Math.Ceiling(tow)} segundos");
+        return parts.Count == 0 ? "Sem danos para reparar no box." : "No box: " + string.Join(" e ", parts) + ".";
+    }
 
     private static string FuelLevel(RaceEngineerState s)
     {

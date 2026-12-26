@@ -1,4 +1,5 @@
 using iRacingAssist.Core.Analysis;
+using iRacingAssist.Core.Race;
 using iRacingAssist.Core.Strategy;
 using iRacingAssist.Core.Telemetry;
 
@@ -18,6 +19,9 @@ public sealed record RaceEngineerState
 
     /// <summary>Plano de corrida (stints/paradas) calculado a partir do combustivel e do tempo restante.</summary>
     public RacePlan Plan { get; init; } = new();
+
+    /// <summary>Outros carros: frente, tras, lider, lider da classe (relativos).</summary>
+    public RaceField Field { get; init; } = new();
 }
 
 public sealed class RaceEngineerService
@@ -80,6 +84,7 @@ public sealed class RaceEngineerService
             Laps = laps ?? Array.Empty<LapRecord>(),
             History = history ?? new LapHistorySummary(),
             Plan = RacePlanCalculator.Compute(fuel, snapshot, PitLossSeconds),
+            Field = RaceFieldBuilder.Build(snapshot),
         };
         return State;
     }

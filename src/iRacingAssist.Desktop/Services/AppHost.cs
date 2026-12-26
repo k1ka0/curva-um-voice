@@ -68,6 +68,7 @@ public sealed class AppHost : IDisposable
         OutputDeviceName = AudioDevices.NameOf(OutputDevices, outputNumber);
 
         Memory = new FuelMemoryStore();
+        Alerts.SpotterEnabled = Config.SpotterEnabled;
         Engineer = new RaceEngineerService(marginLaps: Config.MarginLaps, memory: Memory)
         {
             PitLossSeconds = Config.PitLossSeconds,
@@ -223,6 +224,7 @@ public sealed class AppHost : IDisposable
         Config.PlanOfferEnabled = updated.PlanOfferEnabled;
         Config.PlanAutoApply = updated.PlanAutoApply;
         Config.PlanAutoApplyTires = updated.PlanAutoApplyTires;
+        Config.SpotterEnabled = updated.SpotterEnabled;
         Config.SpeechVolume = Math.Clamp(updated.SpeechVolume, 0, 100);
         Config.SpeechRate = Math.Clamp(updated.SpeechRate, -10, 10);
         var voiceChanged = !string.Equals(Config.VoiceName ?? "", updated.VoiceName ?? "", StringComparison.OrdinalIgnoreCase);
