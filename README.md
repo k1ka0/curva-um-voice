@@ -192,6 +192,16 @@ instalador/                  Instalar.bat / Desinstalar.bat (por usuário)
 docs/                        arquitetura, matriz da SDK, pendências, análise da referência (iRacing AI Radio)
 ```
 
+## Próximas versões (plano v2)
+
+Depois de comparar o Curva Um Voice com o CoachRubio (site + Sporting Code), o plano das próximas
+versões está em [`docs/PLANO_V2.md`](docs/PLANO_V2.md): **v1.9** pacote de corrida (spotter,
+relativos, incidentes, reparo, demo com outros carros), **v2.0** voz (silêncio, "só nas retas"),
+**v2.1** traçado da sua volta sobre a ideal nos Relatórios, **v2.2** coach por curva por voz +
+erros repetidos + metas, **v2.3** IA conversacional sobre os nossos números, **v2.4** overlay.
+Fora do plano por regra: trocar janelas do simulador por teclas sintéticas (fora do SDK) e
+nuvem/CPF/saldo.
+
 ## Ícone
 
 `python tools/make_icon.py` (PIL) desenha o ícone em 1024 px e gera `src/iRacingAssist.Desktop/Assets/curvaumvoice.ico` (16, 20, 24, 32, 40, 48, 64, 128, 256 px) e `Assets/logomark.png` (usado no cabeçalho da janela). O `.ico` vai como `ApplicationIcon` (janela, barra de tarefas, atalhos e "Aplicativos instalados") e `/Assets/logomark.png` é recurso WPF. Prévia em `dist/icone-preview.png`.
