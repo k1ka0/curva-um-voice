@@ -161,8 +161,10 @@ public partial class RelatoriosWindow : Window
             MelhoresTrecho.Text = "";
             VazioText.Text = "Esta sessão não tem voltas com traço detalhado para análise por curva (voltas gravadas antes desta versão ou sessão curta demais).";
             VazioText.Visibility = Visibility.Visible;
-            Mapa.Trace = Array.Empty<TraceSample>();
-            Mapa.Corners = Array.Empty<CornerStat>();
+            Tracado.BaseTrace = Array.Empty<TraceSample>();
+            Tracado.CompareTrace = Array.Empty<TraceSample>();
+            Tracado.Corners = Array.Empty<CornerStat>();
+            Delta.Comparison = null;
             Grafico.BaseTrace = Array.Empty<TraceSample>();
             Grafico.CompareTrace = Array.Empty<TraceSample>();
             BaseText.Text = CompareText.Text = "—";
@@ -178,10 +180,14 @@ public partial class RelatoriosWindow : Window
         CompareText.Text = compareLap is null ? "—" : ReferenceEquals(compareLap, baseLap) ? $"Volta {compareLap.LapNumber} (= base)" : $"Volta {compareLap.LapNumber} — {RaceFormat.LapTime(compareLap.LapTimeSec)}";
         CompareText.Foreground = compareLap is not null && !ReferenceEquals(compareLap, baseLap) && compareLap.LapTimeSec > baseLap.LapTimeSec ? Bad : (Brush)Application.Current.Resources["TextBrush"];
 
-        Mapa.Trace = baseLap.Trace;
-        Mapa.Corners = baseLap.Corners;
+        Tracado.BaseTrace = baseLap.Trace;
+        Tracado.Corners = baseLap.Corners;
+        Tracado.CompareTrace = compareLap?.Trace ?? Array.Empty<TraceSample>();
         Grafico.BaseTrace = baseLap.Trace;
         Grafico.CompareTrace = compareLap?.Trace ?? Array.Empty<TraceSample>();
+        Delta.Comparison = compareLap is not null && !ReferenceEquals(compareLap, baseLap)
+            ? LapTraceComparer.Compare(baseLap.Trace, compareLap.Trace)
+            : null;
 
         if (baseLap.Corners.Length == 0)
         {
@@ -287,11 +293,14 @@ public partial class RelatoriosWindow : Window
             return;
         }
 
+        var comparison = LapTraceComparer.Compare(baseLap.Trace, compareLap.Trace);
+        if (comparison.Available) AddNote(comparison.Summary);
+
         var deltas = CornerAnalyzer.Compare(baseLap, compareLap);
         var losses = deltas.Where(d => d.Matched && d.DeltaTimeSec > 0.005).OrderByDescending(d => d.DeltaTimeSec).ToList();
         if (losses.Count == 0)
         {
-            AddNote("Nenhuma curva mais lenta que a volta base nesta comparação — a diferença total veio de trechos sem freada ou do traçado entre curvas.");
+            if (!comparison.Available) AddNote("Nenhuma curva mais lenta que a volta base nesta comparação — a diferença total veio de trechos sem freada ou do traçado entre curvas.");
             return;
         }
 
@@ -325,6 +334,11 @@ public partial class RelatoriosWindow : Window
         try
         {
             var md = CornerReportBuilder.BuildMarkdown(_session.Track, _session.Car, KindOf(_session.SessionKind), _session.StartedAt, _laps, BaseLap, CompareLap);
+            if (CompareLap is not null && !ReferenceEquals(CompareLap, BaseLap))
+            {
+                var cmp = LapTraceComparer.Compare(BaseLap!.Trace, CompareLap.Trace);
+                if (cmp.Available) md += "\n## Delta por distância\n\n" + cmp.Summary + "\n";
+            }
             Directory.CreateDirectory(AppPaths.ReportsDirectory);
             var safeTrack = string.Join("-", _session.Track.Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries)).Replace(' ', '-');
             if (safeTrack.Length == 0) safeTrack = "pista";

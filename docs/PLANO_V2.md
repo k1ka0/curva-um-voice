@@ -56,7 +56,7 @@ sai das interfaces documentadas (leitura do memory map + broadcast oficial), seg
 - Configuração: "avisos críticos mesmo em silêncio" (padrão Ligado).
 - Testes: parser, scheduler por modo, detecção de reta (com histerese), mute não engole crítico.
 
-## v2.1 — Relatórios: traçado da sua volta sobre a ideal
+## v2.1 — Relatórios: traçado da sua volta sobre a ideal — **ENTREGUE**
 
 - `Analysis/LapTraceComparer.cs`: alinhar duas voltas por distância (ex.: 200 baldes), delta de
   tempo acumulado/parcial, estado do pedal por ponto (verde = acelerando, vermelho = freando,

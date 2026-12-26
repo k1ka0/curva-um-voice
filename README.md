@@ -2,7 +2,7 @@
 
 Engenheiro de corrida local para Windows, por voz, em português: lê a telemetria do iRacing pela SDK oficial (memória compartilhada, somente leitura), calcula estratégia de combustível, fala por rádio, executa comandos de box/chat pelo broadcast oficial (confirmando pela telemetria), alerta, guarda histórico de voltas e analisa pilotagem. **Compatível com o iRacing®** (marca de terceiros, usada apenas para indicar compatibilidade).
 
-Estado atual: **v2.0** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva + v1.4 comandos do SDK para telemetria/texturas + v1.5 plano de corrida por stints + v1.6 aplicar o plano no box + v1.7 ícone + v1.8 chuva proativa, plano × economia, demo com clima/paradas + v1.9 pacote de corrida: spotter, relativos, incidentes, reparo + v2.0 voz: silêncio / só nas retas) — ver `docs/pendencias.md`.
+Estado atual: **v2.1** (MVP-0 + v0.2 voz/comandos + v0.3 alertas/estratégia + v0.4 histórico/análise + v0.5 IA local + v1.0 produto/instalador + v1.1 Configuração + v1.2 Comandos válidos + v1.3 Relatórios por curva + v1.4 comandos do SDK para telemetria/texturas + v1.5 plano de corrida por stints + v1.6 aplicar o plano no box + v1.7 ícone + v1.8 chuva proativa, plano × economia, demo com clima/paradas + v1.9 pacote de corrida: spotter, relativos, incidentes, reparo + v2.0 voz: silêncio / só nas retas + v2.1 traçado da volta comparada sobre a base e delta acumulado) — ver `docs/pendencias.md`.
 
 ## O que funciona
 
@@ -113,6 +113,12 @@ O piloto decide **como** o engenheiro fala (comandos do grupo *Voz* nos Comandos
 - **Tela**: etiqueta amarela no cartão VOZ — **SILENCIADO** ou **SÓ EM RETAS**.
 - Respostas a perguntas diretas (você falando/perguntando no campo de texto) continuam sendo dadas mesmo no silêncio (o silêncio cala a fala espontânea; o que você pede é respondido); no "só nas retas" as respostas ficam no texto e aguardam a reta para falar.
 - **Detalhe de convivência**: com a oferta do plano em aberto (2 min), "silêncio"/"fala só nas retas"/"volta a falar" são tratados como comando de voz e não como resposta ao plano; "pode falar" ali continua valendo como "sim" para ouvir o plano.
+
+### Traçado sobreposto e delta acumulado (v2.1)
+
+Na janela **Relatórios**, o painel do traçado agora desenha **duas voltas sobrepostas**: a **volta base** em cinza fina e a **volta comparada** colorida pelo **estado do pedal** — **verde** onde acelera (acelerador ≥ 0,80), **vermelho** onde freia (freio > 0,10), **âmbar** onde está com acelerador parcial ou sem pedal (coast) —, com os números de curva e a bolinha de largada da base. As setas ‹ › "VOLTA BASE" e "COMPARAR COM" continuam escolhendo as voltas (a base é a mais rápida por padrão; a comparada é a última volta válida).
+
+Nova faixa **DELTA ACUMULADO**: `LapTraceComparer` alinha as duas voltas por distância em 200 baldes (interpola tempo/velocidade e classifica o pedal de cada uma) e traça o **delta acumulado** (comparada − base) ao longo da volta — linha **vermelha** quando o delta sobe (perdendo), **verde** quando cai (ganhando), zero no meio, faixas de ±0,05 s, linhas de distância a cada 25% e marcador pontilhado no pior trecho; no canto, "Total +0,49 s · pior trecho +0,29 s em 99%". A seção **ONDE MELHORAR** ganhou no topo o resumo do comparador ("Volta comparada +0,49 s em relação à base; maior perda no trecho de 99% da volta (+0,29 s); maior ganho em 1% da volta (−0,26 s).") antes da lista por curva; o relatório salvo em `.md` ganhou a seção "Delta por distância".
 
 ### Comandos válidos
 
