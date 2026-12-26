@@ -128,7 +128,10 @@ public static class PiperVoiceInstaller
     {
         try
         {
-            var psi = new ProcessStartInfo("tar.exe", $"-xjf \"{archive}\" -C \"{destination}\"")
+            // sempre o tar.exe do Windows (bsdtar); o tar do Git Bash/MSYS nao entende caminhos C:\
+            var tarExe = Path.Combine(Environment.SystemDirectory, "tar.exe");
+            if (!File.Exists(tarExe)) tarExe = "tar.exe";
+            var psi = new ProcessStartInfo(tarExe, $"-xjf \"{archive}\" -C \"{destination}\"")
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,

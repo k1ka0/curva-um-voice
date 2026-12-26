@@ -27,7 +27,7 @@ if (-not $SemPublicar -or -not (Test-Path (Join-Path $app "CurvaUmVoice.exe"))) 
 if (Test-Path $pkg) { Remove-Item $pkg -Recurse -Force }
 New-Item -ItemType Directory -Path (Join-Path $pkg "app") -Force | Out-Null
 Copy-Item (Join-Path $app "*") (Join-Path $pkg "app") -Recurse -Force
-foreach ($f in "Instalar.bat", "Instalar.ps1", "Desinstalar.bat", "Desinstalar.ps1", "LEIA-ME.txt") {
+foreach ($f in "Instalar.bat", "Instalar.ps1", "Dependencias.ps1", "Desinstalar.bat", "Desinstalar.ps1", "LEIA-ME.txt") {
     Copy-Item (Join-Path $PSScriptRoot $f) $pkg -Force
 }
 
@@ -52,7 +52,14 @@ Title=Curva Um Voice $ver
     Push-Location $pkg
     & $rar a -r -sfx -ep1 "-z$cfg" $exe "*" | Out-Null
     Pop-Location
-    if (Test-Path $exe) { Write-Host ("EXE:  {0}  ({1:N1} MB)" -f $exe, ((Get-Item $exe).Length / 1MB)) }
+    if (Test-Path $exe) {
+        Write-Host ("EXE:  {0}  ({1:N1} MB)" -f $exe, ((Get-Item $exe).Length / 1MB))
+        $fixo = Join-Path $dist "CurvaUmVoice-Setup.exe"
+        Copy-Item $exe $fixo -Force
+        Write-Host ("EXE fixo: {0}  (link estavel do GitHub Releases)" -f $fixo)
+        $hash = (Get-FileHash $fixo -Algorithm SHA256).Hash.ToLower()
+        Write-Host ("SHA-256 (CurvaUmVoice-Setup.exe): {0}" -f $hash)
+    }
     else { Write-Host "AVISO: o WinRAR nao gerou o SFX" }
 }
 else { Write-Host "WinRAR nao encontrado: gerado apenas o ZIP." }

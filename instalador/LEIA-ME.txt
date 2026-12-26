@@ -1,4 +1,4 @@
-CURVA UM VOICE 2.5.0 — instalador
+CURVA UM VOICE 2.6.0 — instalador
 ==================================
 
 O que é: engenheiro de corrida local, por voz, para o iRacing. Lê a telemetria pela SDK oficial
@@ -7,17 +7,31 @@ telemetria. Funciona offline; não injeta DLL, não altera nada do jogo e não c
 
 Requisitos
 ----------
-- Windows 10/11 (x64)
-- .NET 10 Desktop Runtime (o instalador avisa e mostra o link se faltar)
+- Windows 10 (build 19041+) ou 11, x64
+- .NET 10 Desktop Runtime — se faltar, o PRÓPRIO INSTALADOR baixa e instala o oficial da Microsoft
+  (gratuito, ~57 MB; o Windows pede uma confirmação de administrador). Sem internet, ele avisa e
+  mostra o link para instalar manualmente.
 - Microfone (padrão: Trust GXT 232; troca em Configuração)
-- O modelo do Whisper (ggml-small-q5_1.bin, 190 MB) NÃO vai neste pacote: sem ele o app usa o
-  reconhecimento do Windows. Para usar o Whisper, copie o arquivo para
-  %LOCALAPPDATA%\CurvaUmVoice\models\ (ou copie a pasta models de uma instalação anterior).
+- Internet uma vez, se quiser as dependências opcionais (o instalador pergunta):
+  - Modelo do Whisper (ggml-small-q5_1.bin, 190 MB): sem ele o app usa o reconhecimento do
+    Windows. Fica em %LOCALAPPDATA%\CurvaUmVoice\models\.
+  - Voz neural pt-BR Piper "Faber" (64 MB): sem ela o app usa a voz do Windows. Também pode ser
+    baixada depois em Configuração > VOZ NEURAL (PIPER). Fica em models\tts\.
+  - O app instalado funciona offline; só o download dessas dependências precisa de internet.
 
 Como instalar
 -------------
-1. Extraia o ZIP para uma pasta qualquer — ou rode o Instalador-CurvaUmVoice-1.2.0.exe.
-2. Execute Instalar.bat (não precisa de administrador).
+1. Baixe o instalador do release no GitHub: CurvaUmVoice-Setup.exe (nome fixo, sempre a versão
+   mais recente) — ou extraia o ZIP, se preferir.
+2. Execute o CurvaUmVoice-Setup.exe e responda as duas perguntas opcionais ([S/n]):
+   "Baixar o modelo de reconhecimento de voz Whisper (190 MB)?" e
+   "Baixar a voz neural pt-BR Faber (Piper, 64 MB)?" (Enter = Sim; pode responder n e baixar
+   depois pelo app).
+   - O app em si é instalado por usuário, sem administrador. Administrador só é pedido se o
+     .NET 10 Desktop Runtime precisar ser instalado.
+   - O .exe não tem certificado de assinatura: o Windows pode mostrar "O Windows protegeu o
+     computador" (SmartScreen) — clique em "Mais informações" > "Executar assim mesmo". No
+     release do GitHub publique o SHA-256 do arquivo para conferir.
 3. O instalador copia o app para %LOCALAPPDATA%\Programs\CurvaUmVoice e cria atalhos:
    - Desktop: "Curva Um Voice"
    - Menu Iniciar > Curva Um Voice: "Curva Um Voice" e "Curva Um Voice (demonstração)"
