@@ -282,5 +282,9 @@ Cobrem: interpretador de perguntas e de comandos de box/chat, cálculo de combus
 - Comandos de box só são aceitos pelo iRacing com o piloto dentro do carro; se o iRacing estiver elevado (admin) e o app não, o Windows (UIPI) descarta o broadcast — o app detecta e avisa.
 - Composto de pneu (seco/chuva) não tem confirmação pela telemetria — o app avisa ao trocar.
 - IA é opcional e só entra quando o determinístico não entende; erro de chave (401), cota (429) ou servidor fora cai no "Não entendi" (a mensagem exata aparece no teste de conexão).
-- Instalador por usuário (HKCU), framework-dependent (.NET 10 Desktop Runtime), sem assinatura de código; o `Instalador-*.exe` (SFX) só é gerado na máquina que tem WinRAR; o modelo Whisper não vai no pacote.
+- Instalador por usuário (HKCU), framework-dependent, sem assinatura de código (SmartScreen aparece); o `CurvaUmVoice-Setup.exe`/SFX só é gerado na máquina que tem WinRAR; desde a v2.6 o instalador baixa o .NET 10 Desktop Runtime e oferece o download do modelo Whisper e da voz Piper (nada disso vai no pacote).
 - A SDK não oferece comando de farol/limpador; isso não é prometido.
+
+## Licença
+
+MIT — ver [LICENSE](LICENSE). Vozes Piper pt-BR e o runtime sherpa-onnx são MIT/Apache (modelos do release oficial do sherpa-onnx).
