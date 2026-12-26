@@ -4,6 +4,7 @@ using System.IO;
 using iRacingAssist.AI;
 using iRacingAssist.Core.Alerts;
 using iRacingAssist.Core.Analysis;
+using iRacingAssist.Core.Coaching;
 using iRacingAssist.Core.Commands;
 using iRacingAssist.Core.Config;
 using iRacingAssist.Core.Engineer;
@@ -29,6 +30,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _speechTimer;
     private readonly PlanOfferCoordinator _planOffer = new();
     private readonly StraightDetector _straight = new();
+    private readonly CalmSpeechGate _answerGate = new();
+    private readonly PracticeCoach _practiceCoach = new();
     private SpeechMode _voiceMode = SpeechMode.Normal;
     private string _voiceModeText = "";
     public string VoiceModeText { get => _voiceModeText; private set => Set(ref _voiceModeText, value); }
@@ -314,6 +317,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _host.Logger.Information("Alerta [{Severity}] {Key}: {Text}", alert.Severity, alert.Key, alert.Text);
             _host.Scheduler.Enqueue(alert.Text, alert.Severity, DateTimeOffset.Now);
             ShowAlert(alert.Text);
+        }
+
+        // coach automatico no treino/teste: erros repetidos nas duas ultimas voltas (respeita curvas silenciadas)
+        if (_host.Config.CoachAutoEnabled)
+        {
+            var mutedCorners = _host.CoachPreferences.MutedCorners(s.TrackName);
+            foreach (var alert in _practiceCoach.Evaluate(_state, DateTimeOffset.Now, mutedCorners))
+            {
+                _host.Logger.Information("Alerta [{Severity}] {Key}: {Text}", alert.Severity, alert.Key, alert.Text);
+                _host.Scheduler.Enqueue(alert.Text, alert.Severity, DateTimeOffset.Now);
+                ShowAlert(alert.Text);
+            }
         }
 
         // Sessao
@@ -675,6 +690,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         var now = DateTimeOffset.Now;
         var isStraight = _straight.Update(t, now);
+
+        // resposta adiada (silencio / so nas retas): fala quando o trecho ficar calmo ou vier a reta
+        if (_answerGate.HasPending && !_host.Synth.IsSpeaking && !_host.Recognizer.IsListening && !_host.Ptt.IsPressed)
+        {
+            var ready = _answerGate.Ready(t, isStraight, now);
+            if (ready is not null)
+            {
+                _host.Synth.Speak(ready);
+                _host.Logger.Information("Resposta falada (trecho calmo/reta): {Text}", ready);
+                return;
+            }
+        }
+
         var message = _host.Scheduler.TryDequeue(now, driverBusy, _host.Synth.IsSpeaking, _voiceMode, isStraight, _host.Config.CriticalAlertsInSilence);
         if (message is null) return;
 
@@ -932,6 +960,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var cornerCommand = CornerCommandParser.Parse(text, out var cornerNumber);
+        if (cornerCommand != CornerCommand.None)
+        {
+            ApplyCornerCommand(cornerCommand, cornerNumber, text);
+            return;
+        }
+
         var result = _host.Router.Route(text);
 
         if (!result.Understood && _host.Ai is not null)
@@ -947,6 +982,55 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             _host.PlanAuto.OnManualCommand(_host.Commands.LastRequestKind);
         }
+    }
+
+    /// <summary>
+    /// Resposta direta: no modo normal fala na hora; no silêncio / "só nas retas" avalia o trecho -
+    /// se for calmo (fora de freada/curva forte) fala; senão guarda e fala na próxima reta/trecho calmo.
+    /// O texto aparece na tela na hora de qualquer forma.
+    /// </summary>
+    private void SpeakAnswer(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var now = DateTimeOffset.Now;
+        if (_answerGate.Offer(text, _state.Telemetry, _voiceMode, _straight.IsStraight, now, out var speakNow) && speakNow is not null)
+        {
+            _host.Synth.Speak(speakNow);
+            return;
+        }
+
+        _host.Logger.Information("Resposta adiada para trecho calmo/reta: {Text}", text);
+    }
+
+    /// <summary>"Para de corrigir a curva 4" / "volta a corrigir a curva 4" / "limpa as curvas": guarda a preferência do coach.</summary>
+    private void ApplyCornerCommand(CornerCommand command, int corner, string spoken)
+    {
+        var track = _state.Telemetry.TrackName ?? "";
+        string reply;
+        if (command == CornerCommand.Clear)
+        {
+            var muted = _host.CoachPreferences.MutedCorners(track);
+            foreach (var c in muted.ToList()) _host.CoachPreferences.SetMuted(track, c, false);
+            reply = muted.Count == 0 ? "Não tinha nenhuma curva silenciada." : "Pronto: voltei a corrigir todas as curvas.";
+        }
+        else if (corner <= 0)
+        {
+            reply = "Não entendi qual curva. Diga, por exemplo: para de corrigir a curva 4.";
+        }
+        else if (command == CornerCommand.Mute)
+        {
+            _host.CoachPreferences.SetMuted(track, corner, true);
+            reply = $"Certo: não falo mais da curva {corner}. Para voltar a corrigir, diga: volta a corrigir a curva {corner}.";
+        }
+        else
+        {
+            _host.CoachPreferences.SetMuted(track, corner, false);
+            reply = $"Voltei a falar da curva {corner}.";
+        }
+
+        LastAnswerText = reply;
+        _host.Logger.Information("Coach de curvas: {Command} {Corner} ({Spoken}) -> {Reply}", command, corner, spoken, reply);
+        _host.Synth.Speak(reply);
     }
 
     /// <summary>Silêncio / só nas retas / normal: muda como o engenheiro fala (só o app; nada vai para o simulador).</summary>
@@ -1061,7 +1145,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         LastAnswerText = result.Answer;
         _host.Logger.Information("Comando [{Intent}] {Text} -> {Answer}", result.Intent, LastCommandText, result.Answer);
-        _host.Synth.Speak(result.Answer);
+        SpeakAnswer(result.Answer);
         if (result.Intent == EngineerIntent.GetSessionReport)
         {
             try

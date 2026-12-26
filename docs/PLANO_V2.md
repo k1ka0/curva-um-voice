@@ -67,7 +67,7 @@ sai das interfaces documentadas (leitura do memory map + broadcast oficial), seg
 - Texto "onde melhorar" passa a citar voltas comparadas ("na curva 4 você perde 0,18 s para a sua melhor").
 - Testes de baldeização, cores, delta e escolha de volta; UI por screenshot.
 
-## v2.2 — Coach por curva por voz + erros repetidos + metas
+## v2.2 — Coach por curva por voz + erros repetidos + metas + "meu jeito" — **ENTREGUE**
 
 - `Coaching/CornerCoach.cs`: por curva, comparação com a melhor volta do piloto — ponto de freada (m),
   velocidade mínima, velocidade de saída, delta de tempo; frase determinística e curta: "Na curva 4

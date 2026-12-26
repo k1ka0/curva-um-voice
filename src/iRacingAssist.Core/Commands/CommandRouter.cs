@@ -1,3 +1,4 @@
+using iRacingAssist.Core.Coaching;
 using iRacingAssist.Core.Engineer;
 
 namespace iRacingAssist.Core.Commands;
@@ -81,7 +82,11 @@ public sealed class CommandRouter
         if (intent != EngineerIntent.Unknown)
         {
             LastIntent = intent;
-            var answer = EngineerSpeech.Answer(intent, _engineer.State);
+            var answer = intent == EngineerIntent.AskCorner
+                ? CornerQuery.TryParseCorner(text, out var corner)
+                    ? EngineerSpeech.AnswerCorner(_engineer.State, corner)
+                    : "Não entendi qual curva. Diga, por exemplo: o que eu faço na curva 4."
+                : EngineerSpeech.Answer(intent, _engineer.State);
             return new RouteResult(intent, answer, true);
         }
 

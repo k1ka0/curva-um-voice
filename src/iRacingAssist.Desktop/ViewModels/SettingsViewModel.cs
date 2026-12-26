@@ -19,7 +19,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     private int _inputIndex, _outputIndex, _voiceIndex, _modelIndex, _providerIndex;
     private double _volume, _rate, _listenSeconds, _margin, _pitLoss;
-    private bool _planOffer, _planAuto, _planAutoTires, _spotter, _criticalInSilence;
+    private bool _planOffer, _planAuto, _planAutoTires, _spotter, _criticalInSilence, _coachAuto;
     private bool _radio, _beeps, _history, _llmEnabled;
     private string _endpoint = "", _model = "", _apiKey = "", _timeoutText = "4000";
     private string _status = "", _probe = "", _pttText = "";
@@ -57,6 +57,7 @@ public sealed class SettingsViewModel : ObservableObject
         _planAutoTires = cfg.PlanAutoApplyTires;
         _spotter = cfg.SpotterEnabled;
         _criticalInSilence = cfg.CriticalAlertsInSilence;
+        _coachAuto = cfg.CoachAutoEnabled;
         _radio = cfg.RadioEffect;
         _beeps = cfg.RadioBeeps;
         _history = cfg.HistoryEnabled;
@@ -86,6 +87,7 @@ public sealed class SettingsViewModel : ObservableObject
         TogglePlanAutoTiresCommand = new RelayCommand(_ => { PlanAutoTiresOn = !PlanAutoTiresOn; });
         ToggleSpotterCommand = new RelayCommand(_ => { SpotterOn = !SpotterOn; });
         ToggleCriticalInSilenceCommand = new RelayCommand(_ => { CriticalInSilenceOn = !CriticalInSilenceOn; });
+        ToggleCoachAutoCommand = new RelayCommand(_ => { CoachAutoOn = !CoachAutoOn; });
         ToggleLlmCommand = new RelayCommand(_ => { LlmOn = !LlmOn; });
         PttCaptureCommand = new RelayCommand(_ => StartPttCapture());
         PttCancelCommand = new RelayCommand(_ => { if (_host.Ptt.IsCapturing) _host.Ptt.CancelCapture(); });
@@ -137,6 +139,8 @@ public sealed class SettingsViewModel : ObservableObject
     public string SpotterText => _spotter ? "Ligado" : "Desligado";
     public bool CriticalInSilenceOn { get => _criticalInSilence; set { if (Set(ref _criticalInSilence, value)) Raise(nameof(CriticalInSilenceText)); } }
     public string CriticalInSilenceText => _criticalInSilence ? "Ligado" : "Desligado";
+    public bool CoachAutoOn { get => _coachAuto; set { if (Set(ref _coachAuto, value)) Raise(nameof(CoachAutoText)); } }
+    public string CoachAutoText => _coachAuto ? "Ligado" : "Desligado";
 
     public bool RadioOn { get => _radio; set { if (Set(ref _radio, value)) Raise(nameof(RadioText)); } }
     public string RadioText => _radio ? "Ligado" : "Desligado";
@@ -175,6 +179,7 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand TogglePlanAutoTiresCommand { get; }
     public RelayCommand ToggleSpotterCommand { get; }
     public RelayCommand ToggleCriticalInSilenceCommand { get; }
+    public RelayCommand ToggleCoachAutoCommand { get; }
     public RelayCommand ToggleLlmCommand { get; }
     public RelayCommand PttCaptureCommand { get; }
     public RelayCommand PttCancelCommand { get; }
@@ -312,6 +317,7 @@ public sealed class SettingsViewModel : ObservableObject
             PlanAutoApplyTires = _planAutoTires,
             SpotterEnabled = _spotter,
             CriticalAlertsInSilence = _criticalInSilence,
+            CoachAutoEnabled = _coachAuto,
             SpeechVolume = (int)Math.Round(_volume),
             SpeechRate = (int)Math.Round(_rate),
             VoiceName = _voices.Count > 0 ? VoiceText : "",

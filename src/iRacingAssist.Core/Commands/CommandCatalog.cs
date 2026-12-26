@@ -13,6 +13,7 @@ public sealed record CommandCatalogData(
     IReadOnlyList<ActionItem> SdkCommands,
     IReadOnlyList<ActionItem> AppCommands,
     IReadOnlyList<ActionItem> VoiceCommands,
+    IReadOnlyList<ActionItem> CoachCommands,
     IReadOnlyList<ActionItem> ChatCommands,
     IReadOnlyList<string> Limitations);
 
@@ -42,6 +43,8 @@ public static class CommandCatalog
         new(EngineerIntent.GetLeader, "quanto estou do líder?", "Líder da corrida e líder da sua classe, com o gap."),
         new(EngineerIntent.GetIncidents, "quantos incidentes eu tenho?", "Incidentes da sessão e quanto falta para o limite."),
         new(EngineerIntent.GetRepair, "quanto tempo de reparo?", "Reparo obrigatório/opcional no box e tempo de guincho."),
+        new(EngineerIntent.AskCorner, "o que eu faço na curva 4?", "Coach da curva: compara com a sua melhor volta (freada, ápice, saída, tempo do trecho) e dá uma dica priorizada. Troque o 4 pelo número da curva; vale também 'como estou na curva 12?'."),
+        new(EngineerIntent.AskGoal, "qual a minha meta?", "Meta da sessão (volta ideal por setores, nunca acima do seu melhor) e quanto falta; cita as curvas onde ainda dá para ganhar."),
         new(EngineerIntent.Help, "ajuda", "Resumo do que dá para perguntar."),
     };
 
@@ -85,6 +88,13 @@ public static class CommandCatalog
         new("NormalVoice", "volta a falar", "Volta ao normal: responde e avisa como antes."),
     };
 
+    /// <summary>Comandos do coach por curva: silenciar/voltar uma curva ("essa curva é meu jeito").</summary>
+    public static IReadOnlyList<ActionItem> CoachCommands { get; } = new ActionItem[]
+    {
+        new("MuteCorner", "para de corrigir a curva 4", "O coach para de avisar/corrigir essa curva (no treino) e ela sai das sugestões; fica guardado por pista. Também vale \"essa curva é do meu jeito\"."),
+        new("UnmuteCorner", "volta a corrigir a curva 4", "O coach volta a corrigir a curva. \"limpa as curvas\" libera todas de uma vez."),
+    };
+
     /// <summary>Frases sociais que disparam um atalho de chat do app.ini (descrição mostra o texto do atalho).</summary>
     private static readonly (ChatMacroKind Kind, string Phrase)[] ChatExamples =
     {
@@ -123,7 +133,7 @@ public static class CommandCatalog
             chat.Add(new ActionItem(kind.ToString(), phrase, description));
         }
 
-        return new CommandCatalogData(Questions, BoxCommands, SdkCommands, AppCommands, VoiceCommands, chat, Limitations);
+        return new CommandCatalogData(Questions, BoxCommands, SdkCommands, AppCommands, VoiceCommands, CoachCommands, chat, Limitations);
     }
 
     /// <summary>Filtra os itens pelo termo (sem acento/caixa). Termo vazio devolve tudo.</summary>

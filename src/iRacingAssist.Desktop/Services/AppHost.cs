@@ -1,6 +1,7 @@
 using System.IO;
 using iRacingAssist.AI;
 using iRacingAssist.Core.Alerts;
+using iRacingAssist.Core.Coaching;
 using iRacingAssist.Core.Analysis;
 using iRacingAssist.Core.Commands;
 using iRacingAssist.Core.Config;
@@ -28,6 +29,9 @@ public sealed class AppHost : IDisposable
 
     /// <summary>Histórico em SQLite (sessões, voltas, curvas e traços) — usado pela janela Relatórios.</summary>
     public LapHistoryStore? History => _history;
+
+    /// <summary>Curvas silenciadas do coach ("essa curva e meu jeito"), por pista (SQLite quando ha historico).</summary>
+    public ICoachPreferences CoachPreferences { get; private set; } = new InMemoryCoachPreferences();
 
     /// <summary>Aplica o plano de corrida no box (marca a próxima parada e re-marca após cada parada).</summary>
     public PlanAutoApplier PlanAuto { get; }
@@ -226,6 +230,7 @@ public sealed class AppHost : IDisposable
         Config.PlanAutoApplyTires = updated.PlanAutoApplyTires;
         Config.SpotterEnabled = updated.SpotterEnabled;
         Config.CriticalAlertsInSilence = updated.CriticalAlertsInSilence;
+        Config.CoachAutoEnabled = updated.CoachAutoEnabled;
         Config.SpeechVolume = Math.Clamp(updated.SpeechVolume, 0, 100);
         Config.SpeechRate = Math.Clamp(updated.SpeechRate, -10, 10);
         var voiceChanged = !string.Equals(Config.VoiceName ?? "", updated.VoiceName ?? "", StringComparison.OrdinalIgnoreCase);
@@ -307,6 +312,7 @@ public sealed class AppHost : IDisposable
         try
         {
             _history = new LapHistoryStore();
+            CoachPreferences = new CoachPreferencesStore(_history);
             _logger.Information("Histórico: {Path}", _history.DatabasePath);
         }
         catch (Exception ex)

@@ -120,6 +120,13 @@ public sealed class LapHistoryStore : IDisposable
                 lon REAL NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS coach_preferences (
+                track TEXT NOT NULL,
+                corner INTEGER NOT NULL,
+                muted_at TEXT NOT NULL,
+                PRIMARY KEY (track, corner)
+            );
+
             CREATE INDEX IF NOT EXISTS idx_laps_session ON laps(session_id);
             CREATE INDEX IF NOT EXISTS idx_laps_car_track ON laps(lap_time_sec);
             CREATE INDEX IF NOT EXISTS idx_points_lap ON lap_points(lap_id, pct);
@@ -127,6 +134,42 @@ public sealed class LapHistoryStore : IDisposable
             CREATE INDEX IF NOT EXISTS idx_traces_lap ON lap_traces(lap_id, seq);
             """;
         cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Curvas silenciadas do coach nesta pista ("essa curva e meu jeito").</summary>
+    public IReadOnlySet<int> LoadMutedCorners(string track)
+    {
+        lock (_lock)
+        {
+            var set = new HashSet<int>();
+            using var cmd = _db.CreateCommand();
+            cmd.CommandText = "SELECT corner FROM coach_preferences WHERE track = $track;";
+            cmd.Parameters.AddWithValue("$track", track ?? "");
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read()) set.Add(reader.GetInt32(0));
+            return set;
+        }
+    }
+
+    public void SetCornerMuted(string track, int corner, bool muted)
+    {
+        lock (_lock)
+        {
+            using var cmd = _db.CreateCommand();
+            if (muted)
+            {
+                cmd.CommandText = "INSERT OR REPLACE INTO coach_preferences(track, corner, muted_at) VALUES ($track, $corner, $at);";
+                cmd.Parameters.AddWithValue("$at", DateTimeOffset.Now.ToString("O", CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                cmd.CommandText = "DELETE FROM coach_preferences WHERE track = $track AND corner = $corner;";
+            }
+
+            cmd.Parameters.AddWithValue("$track", track ?? "");
+            cmd.Parameters.AddWithValue("$corner", corner);
+            cmd.ExecuteNonQuery();
+        }
     }
 
     public long StartSession(DateTimeOffset startedAt, string track, string car, string sessionKind, string simMode)

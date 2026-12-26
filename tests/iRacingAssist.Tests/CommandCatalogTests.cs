@@ -92,7 +92,7 @@ public class CommandCatalogTests
         Assert.Equal(3, data.SdkCommands.Count);
         Assert.Single(data.AppCommands);
         Assert.Equal(3, data.VoiceCommands.Count);
-        Assert.Equal(54, data.Questions.Count + data.BoxCommands.Count + data.SdkCommands.Count + data.AppCommands.Count + data.VoiceCommands.Count + data.ChatCommands.Count);
+        Assert.Equal(58, data.Questions.Count + data.BoxCommands.Count + data.SdkCommands.Count + data.AppCommands.Count + data.VoiceCommands.Count + data.CoachCommands.Count + data.ChatCommands.Count);
         Assert.Equal(10, data.ChatCommands.Count);
         Assert.True(data.Limitations.Count >= 3);
         Assert.All(data.Limitations, l => Assert.False(string.IsNullOrWhiteSpace(l)));

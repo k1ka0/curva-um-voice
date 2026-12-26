@@ -24,6 +24,9 @@ public sealed class AppConfig
     /// <summary>No modo "silencio", avisos criticos de seguranca continuam sendo falados.</summary>
     public bool CriticalAlertsInSilence { get; set; } = true;
 
+    /// <summary>Coach automatico no treino/teste (erros repetidos nas duas ultimas voltas).</summary>
+    public bool CoachAutoEnabled { get; set; } = true;
+
     public int SpeechVolume { get; set; } = 80;
     public int SpeechRate { get; set; } = 0;
     public string VoiceName { get; set; } = "";

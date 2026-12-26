@@ -33,6 +33,8 @@ public static class LlmPrompt
         ("GetLeader", "quem é o líder / líder da classe / gap para o líder"),
         ("GetIncidents", "quantos incidentes eu tenho / quanto falta para o limite"),
         ("GetRepair", "tempo de reparo no box / guincho"),
+        ("AskCorner", "o que eu faço na curva N / como estou na curva N (o número vai na frase)"),
+        ("AskGoal", "minha meta na sessão / quanto falta para a meta"),
         ("GetSessionReport", "relatório/resumo da corrida até agora"),
         ("Help", "o que o assistente sabe fazer"),
         ("VehicleControlUnsupported", "faróis, limpador, pisca (não suportado)"),

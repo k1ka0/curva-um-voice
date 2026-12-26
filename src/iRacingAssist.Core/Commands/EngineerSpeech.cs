@@ -1,5 +1,6 @@
 using System.Globalization;
 using iRacingAssist.Core.Analysis;
+using iRacingAssist.Core.Coaching;
 using iRacingAssist.Core.Engineer;
 using iRacingAssist.Core.Race;
 using iRacingAssist.Core.Formatting;
@@ -37,6 +38,8 @@ public static class EngineerSpeech
         EngineerIntent.GetLeader => Leader(state),
         EngineerIntent.GetIncidents => Incidents(state),
         EngineerIntent.GetRepair => Repair(state),
+        EngineerIntent.AskCorner => "Me diga a curva, por exemplo: o que eu faço na curva 4.",
+        EngineerIntent.AskGoal => GoalTracker.Build(state.Laps).Text,
         EngineerIntent.VehicleControlUnsupported => "Não tenho comando para faróis ou outros controles do carro: a SDK do iRacing não expõe isso de forma documentada.",
         EngineerIntent.Help => "Você pode perguntar quanto combustível tem, quantas voltas dá, se dá para terminar, quanto economizar, onde está perdendo tempo, sua volta ideal, sua melhor volta guardada ou sua posição. E pode falar comandos de box: coloca trinta litros, abastece até o fim, troca os pneus dianteiros, ativa o reparo rápido, limpa o para-brisa, ou limpa tudo. Também dá para começar ou parar a gravação de telemetria e recarregar as texturas. A lista completa está no botão Comandos válidos, na janela do app.",
         _ => "Não entendi. Experimente perguntar: quanto combustível tenho?",
@@ -135,6 +138,9 @@ public static class EngineerSpeech
 
         return count == 1 ? "Você tem 1 incidente nesta sessão." : $"Você tem {count} incidentes nesta sessão.";
     }
+
+    /// <summary>Dica do coach para a curva pedida ("o que eu faco na curva 4?").</summary>
+    public static string AnswerCorner(RaceEngineerState s, int corner) => CornerCoach.TipFor(s.Laps, corner).Text;
 
     private static string Repair(RaceEngineerState s)
     {

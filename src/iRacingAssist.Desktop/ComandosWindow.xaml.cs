@@ -16,7 +16,7 @@ public partial class ComandosWindow : Window
     {
         InitializeComponent();
         _data = CommandCatalog.Build(macros);
-        _total = _data.Questions.Count + _data.BoxCommands.Count + _data.SdkCommands.Count + _data.AppCommands.Count + _data.VoiceCommands.Count + _data.ChatCommands.Count;
+        _total = _data.Questions.Count + _data.BoxCommands.Count + _data.SdkCommands.Count + _data.AppCommands.Count + _data.VoiceCommands.Count + _data.CoachCommands.Count + _data.ChatCommands.Count;
         SourceInitialized += (_, _) => WindowTheme.ApplyDark(this);
         Render();
     }
@@ -32,8 +32,9 @@ public partial class ComandosWindow : Window
         var sdk = CommandCatalog.Filter(_data.SdkCommands, term);
         var app = CommandCatalog.Filter(_data.AppCommands, term);
         var voice = CommandCatalog.Filter(_data.VoiceCommands, term);
+        var coach = CommandCatalog.Filter(_data.CoachCommands, term);
         var chat = CommandCatalog.Filter(_data.ChatCommands, term);
-        var shown = questions.Count + box.Count + sdk.Count + app.Count + voice.Count + chat.Count;
+        var shown = questions.Count + box.Count + sdk.Count + app.Count + voice.Count + coach.Count + chat.Count;
         Contagem.Text = string.IsNullOrWhiteSpace(term) ? $"{shown} comandos" : $"{shown} de {_total} comandos";
 
         AddGroup("PERGUNTAS AO ENGENHEIRO", "respondidas com os números da sua telemetria", questions.Select(q => (q.Phrase, q.Description)));
@@ -41,6 +42,7 @@ public partial class ComandosWindow : Window
         AddGroup("COMANDOS DO SIMULADOR (SDK)", "comandos oficiais do iRacing que não mexem no box nem no chat", sdk.Select(s => (s.Phrase, s.Description)));
         AddGroup("PLANO DE CORRIDA (APP)", "aplica o plano no box sem você precisar marcar na mão", app.Select(a => (a.Phrase, a.Description)));
         AddGroup("VOZ", "você decide quando ele fala", voice.Select(v => (v.Phrase, v.Description)));
+        AddGroup("COACH (APP)", "corrigir ou silenciar curvas", coach.Select(c => (c.Phrase, c.Description)));
         AddGroup("CHAT", "disparam os atalhos AutoChatStr do seu app.ini", chat.Select(c => (c.Phrase, c.Description)));
 
         if (string.IsNullOrWhiteSpace(term))

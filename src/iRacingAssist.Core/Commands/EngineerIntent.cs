@@ -55,6 +55,12 @@ public enum EngineerIntent
     /// <summary>Tempo de reparo (obrigatorio/opcional) e guincho.</summary>
     GetRepair,
 
+    /// <summary>Coach de uma curva: "o que eu faco na curva 4?" (o numero vem da frase, no CommandRouter).</summary>
+    AskCorner,
+
+    /// <summary>Meta da sessao (volta ideal por setores) e quanto falta.</summary>
+    AskGoal,
+
     /// <summary>Comando de box resolvido por CarCommandParser e entregue ao dispatcher.</summary>
     CarCommand,
 
