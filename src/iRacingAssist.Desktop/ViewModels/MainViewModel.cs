@@ -1091,14 +1091,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            var reply = await _host.Ai!.AskAsync(text, DescribeTelemetryForAi());
+            var reply = await _host.Ai!.AskAsync(text, FactSheet.Build(_state));
             _ = _dispatcher.BeginInvoke(() =>
             {
                 LastAnswerText = reply.Answer;
                 var source = reply.FromLlm ? "IA" : "determinístico";
                 var intents = reply.Intents.Count == 0 ? "Unknown" : string.Join(",", reply.Intents);
                 _host.Logger.Information("Comando [{Intent}] ({Source}) {Text} -> {Answer}", intents, source, text, reply.Answer);
-                _host.Synth.Speak(reply.Answer);
+                SpeakAnswer(reply.Answer);
                 if (reply.Intents.Contains(EngineerIntent.GetSessionReport))
                 {
                     try
@@ -1122,24 +1122,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Resumo curto da telemetria para dar contexto à IA (números vem só daqui).</summary>
-    private string DescribeTelemetryForAi()
-    {
-        var fuel = _state.Fuel;
-        var t = _state.Telemetry;
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(t.TrackName)) parts.Add($"pista {t.TrackName}");
-        if (!string.IsNullOrWhiteSpace(t.CarName)) parts.Add($"carro {t.CarName}");
-        if (t.Lap is { } lap) parts.Add(t.SessionLapsTotal is { } total ? $"volta {lap} de {total}" : $"volta {lap}");
-        if (fuel.FuelLiters is { } liters) parts.Add($"combustível {RaceFormat.Liters(liters)}");
-        if (fuel.EffectivePerLap is { } perLap) parts.Add($"consumo {RaceFormat.Liters(perLap, "0.00")} por volta");
-        if (fuel.AutonomyLaps is { } autonomy) parts.Add($"autonomia {autonomy:0} voltas");
-        if (fuel.LapsRemaining is { } remaining) parts.Add($"faltam {remaining} voltas");
-        if (t.Position is { } position) parts.Add($"posição {position}");
-        if (t.LapBestSec is { } best) parts.Add($"melhor volta {RaceFormat.LapTime(best)}");
-        if (t.LapLastSec is { } last) parts.Add($"última volta {RaceFormat.LapTime(last)}");
-        return string.Join("; ", parts);
-    }
 
     private void PublishAnswer(RouteResult result)
     {

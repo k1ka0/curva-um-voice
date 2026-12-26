@@ -84,7 +84,7 @@ sai das interfaces documentadas (leitura do memory map + broadcast oficial), seg
   pedir para voltar.
 - Testes: frases por cenário, priorização, erro repetido com janela, persistência da preferência.
 
-## v2.3 — IA conversacional sobre os nossos números (opcional)
+## v2.3 — IA conversacional sobre os nossos números (opcional) — **ENTREGUE**
 
 - Hoje a IA só traduz comando → intenção. Passar a aceitar pergunta livre usando um **resumo
   determinístico** do estado (combustível, plano, posição, relativos, incidentes, curvas, melhor

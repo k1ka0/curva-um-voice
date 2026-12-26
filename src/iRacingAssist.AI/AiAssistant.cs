@@ -29,6 +29,9 @@ public sealed class AiAssistant
         _maxActions = Math.Clamp(maxActions, 1, 5);
     }
 
+    /// <summary>Resposta fixa quando a IA inventou/citou numero fora do resumo (nunca repassamos).</summary>
+    public const string UnverifiedAnswerText = "Não tenho esse dado com segurança — só respondo com os números da telemetria. Você pode perguntar por combustível, plano, voltas, posição, incidentes, curvas ou sua meta.";
+
     public async Task<AssistantReply> AskAsync(string text, string telemetrySummary, CancellationToken cancellationToken = default)
     {
         var deterministic = _router.Route(text);
@@ -42,6 +45,19 @@ public sealed class AiAssistant
         {
             _log?.Invoke("IA indisponível ou sem resposta válida; mantendo a resposta determinística.");
             return new AssistantReply(deterministic.Answer, EngineerIntent.Unknown, false, false, Array.Empty<EngineerIntent>());
+        }
+
+        // pergunta livre sobre os dados: a resposta da IA so vale se TODO numero dela existir no resumo
+        if (suggestion.Actions.Count == 0 && !string.IsNullOrWhiteSpace(suggestion.Answer))
+        {
+            if (FactSheet.Validate(suggestion.Answer, telemetrySummary))
+            {
+                _log?.Invoke($"IA respondeu '{text}' com números do resumo.");
+                return new AssistantReply(suggestion.Answer, EngineerIntent.Unknown, true, true, Array.Empty<EngineerIntent>());
+            }
+
+            _log?.Invoke("IA respondeu com número que não está no resumo; resposta descartada.");
+            return new AssistantReply(UnverifiedAnswerText, EngineerIntent.Unknown, true, false, Array.Empty<EngineerIntent>());
         }
 
         var answers = new List<string>();

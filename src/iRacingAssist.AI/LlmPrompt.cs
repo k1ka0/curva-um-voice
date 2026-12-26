@@ -51,7 +51,7 @@ public static class LlmPrompt
         builder.AppendLine("Sua única tarefa é converter a fala do piloto em ações que o aplicativo já sabe executar.");
         builder.AppendLine();
         builder.AppendLine("Responda SOMENTE com JSON, sem nada antes ou depois, neste formato:");
-        builder.AppendLine("{\"actions\":[{\"intent\":\"<INTENCAO>\",\"phrase\":\"<frase>\"}],\"reply\":\"\"}");
+        builder.AppendLine("{\"actions\":[{\"intent\":\"<INTENCAO>\",\"phrase\":\"<frase>\"}],\"reply\":\"\",\"answer\":\"\"}");
         builder.AppendLine();
         builder.AppendLine("Regras:");
         builder.AppendLine("- No máximo 3 ações.");
@@ -68,6 +68,11 @@ public static class LlmPrompt
         builder.AppendLine("- Para mensagens de chat use \"intent\":\"ChatCommand\" e em \"phrase\" a frase do chat (ex.: \"avisa que vou entrar no pit\").");
         builder.AppendLine("- Se o piloto disser duas coisas na mesma frase, devolva duas ações.");
         builder.AppendLine("- \"reply\" é só para conversa (bom dia, obrigado, desculpa, tudo bem). NUNCA escreva números em \"reply\": os números vêm só do aplicativo.");
+        builder.AppendLine("- \"answer\": use SOMENTE para perguntas sobre os dados do piloto que nenhuma intenção acima cobre (ex.: \"quanto falta para o fim?\", \"qual meu melhor setor?\", \"quantas voltas eu já fiz?\", \"como está a pista?\", \"qual a temperatura?\"). Regras do answer:");
+        builder.AppendLine("  - No máximo 2 frases, português, sem listas e sem markdown.");
+        builder.AppendLine("  - Use SOMENTE números que aparecem no Contexto, exatamente como aparecem lá; NUNCA calcule, some, arredonde nem invente.");
+        builder.AppendLine("  - Se a resposta precisar de um número que não está no Contexto, deixe \"answer\" vazio.");
+        builder.AppendLine("  - Se houver ação em \"actions\", deixe \"answer\" vazio.");
         builder.AppendLine("- Se não der para mapear nada, responda {\"actions\":[],\"reply\":\"\"}.");
         builder.AppendLine("- Português do Brasil, sempre.");
         return builder.ToString();
@@ -78,7 +83,8 @@ public static class LlmPrompt
         var builder = new StringBuilder();
         if (!string.IsNullOrWhiteSpace(telemetrySummary))
         {
-            builder.Append("Contexto da telemetria (não invente números além destes): ").AppendLine(telemetrySummary);
+            builder.AppendLine("Contexto (resumo do aplicativo; os ÚNICOS números que você pode usar):");
+            builder.AppendLine(telemetrySummary);
         }
 
         builder.Append("Fala do piloto: ").Append(text?.Trim() ?? "");
@@ -126,8 +132,9 @@ public static class LlmPrompt
             }
 
             var reply = SanitizeReply(ReadString(root, "reply"), actions.Count > 0);
-            if (actions.Count == 0 && reply.Length == 0) return null;
-            return new LlmSuggestion(actions, reply, json);
+            var answer = SanitizeAnswer(ReadString(root, "answer"), actions.Count > 0);
+            if (actions.Count == 0 && reply.Length == 0 && answer.Length == 0) return null;
+            return new LlmSuggestion(actions, reply, json, answer);
         }
         catch (JsonException)
         {
@@ -165,6 +172,16 @@ public static class LlmPrompt
         }
 
         return null;
+    }
+
+    /// <summary>Resposta a pergunta livre sobre os dados: curta, sem markdown; numeros validados depois contra o resumo (FactSheet).</summary>
+    private static string SanitizeAnswer(string answer, bool hasActions)
+    {
+        if (hasActions || string.IsNullOrWhiteSpace(answer)) return "";
+        var text = Regex.Replace(answer.Replace("\r", " ").Replace("\n", " "), @"\s+", " ").Trim();
+        if (text.Contains("**") || text.Contains("##") || text.Contains("```") || text.StartsWith("- ", StringComparison.Ordinal)) return "";
+        if (text.Length > 300) text = text[..300].TrimEnd();
+        return text;
     }
 
     /// <summary>Conversa pura: sem numeros (nao pode inventar telemetria), curta e numa linha.</summary>
