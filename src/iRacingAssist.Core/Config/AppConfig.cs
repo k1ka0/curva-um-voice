@@ -30,6 +30,17 @@ public sealed class AppConfig
     /// <summary>Legenda flutuante sobre o jogo (overlay) ligada — lembrada entre execucoes.</summary>
     public bool OverlayVisible { get; set; }
 
+    /// <summary>Posicao da legenda: BottomCenter (padrao), BottomLeft, BottomRight, TopCenter, TopLeft, TopRight, MiddleLeft, MiddleRight ou Custom.</summary>
+    public string OverlayPosition { get; set; } = "BottomCenter";
+
+    /// <summary>Indice do monitor onde a legenda aparece (0 = principal; ordem de OverlayLayout/Monitors).</summary>
+    public int OverlayScreen { get; set; }
+
+    /// <summary>Coordenadas (DIPs) da posicao Personalizada (arrastada com o mouse).</summary>
+    public double OverlayX { get; set; }
+
+    public double OverlayY { get; set; }
+
     /// <summary>Motor de sintese de voz: "sapi" (voz do Windows) ou "piper" (voz neural local via sherpa-onnx).</summary>
     public string TtsEngine { get; set; } = "sapi";
 

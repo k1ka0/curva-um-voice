@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
+using System.Windows.Navigation;
 using System.Windows.Input;
 using iRacingAssist.Desktop.Services;
 using iRacingAssist.Desktop.Theme;
@@ -55,6 +57,20 @@ public partial class MainWindow : Window
     {
         var window = new RelatoriosWindow(_hostRef) { Owner = this };
         window.ShowDialog();
+    }
+
+    private void Kick_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // navegador indisponivel: ignora
+        }
+
+        e.Handled = true;
     }
 
     private void Configuracao_Click(object sender, RoutedEventArgs e)

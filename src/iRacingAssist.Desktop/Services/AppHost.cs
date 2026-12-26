@@ -254,6 +254,10 @@ public sealed class AppHost : IDisposable
             || !string.Equals(Config.PiperVoice ?? "", updated.PiperVoice ?? "", StringComparison.OrdinalIgnoreCase);
         Config.TtsEngine = string.Equals(updated.TtsEngine, "piper", StringComparison.OrdinalIgnoreCase) ? "piper" : "sapi";
         Config.PiperVoice = PiperVoices.Find(updated.PiperVoice).Id;
+        Config.OverlayPosition = OverlayLayout.Normalize(updated.OverlayPosition);
+        Config.OverlayScreen = Math.Max(0, updated.OverlayScreen);
+        Config.OverlayX = updated.OverlayX;
+        Config.OverlayY = updated.OverlayY;
         Config.MarginLaps = Math.Max(0, Math.Round(updated.MarginLaps, 2));
         Config.PitLossSeconds = Math.Clamp(Math.Round(updated.PitLossSeconds / 5) * 5, 0, 120);
         Config.PlanOfferEnabled = updated.PlanOfferEnabled;

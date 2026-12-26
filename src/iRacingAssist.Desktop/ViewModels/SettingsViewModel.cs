@@ -24,6 +24,8 @@ public sealed class SettingsViewModel : ObservableObject
     private int _piperIndex;
     private bool _piperEngine, _piperBusy;
     private string _piperStatus = "";
+    private readonly List<string> _screens;
+    private int _overlayPosIndex, _overlayScreenIndex;
     private string _endpoint = "", _model = "", _apiKey = "", _timeoutText = "4000";
     private string _status = "", _probe = "", _pttText = "";
 
@@ -74,6 +76,9 @@ public sealed class SettingsViewModel : ObservableObject
         _piperIndex = Math.Max(0, PiperVoices.All.ToList().FindIndex(v => string.Equals(v.Id, host.Config.PiperVoice, StringComparison.OrdinalIgnoreCase)));
         _piperEngine = string.Equals(host.Config.TtsEngine, "piper", StringComparison.OrdinalIgnoreCase);
         _piperStatus = PiperStatusFor(PiperVoices.All[_piperIndex]);
+        _overlayPosIndex = OverlayLayout.IndexOf(host.Config.OverlayPosition);
+        _screens = MonitorLabels();
+        _overlayScreenIndex = Math.Clamp(host.Config.OverlayScreen, 0, _screens.Count - 1);
 
         PrevInputCommand = new RelayCommand(_ => CycleDevice(ref _inputIndex, _inputs.Count, 1, nameof(InputText)));
         NextInputCommand = new RelayCommand(_ => CycleDevice(ref _inputIndex, _inputs.Count, -1, nameof(InputText)));
@@ -99,6 +104,10 @@ public sealed class SettingsViewModel : ObservableObject
         PrevPiperVoiceCommand = new RelayCommand(_ => CyclePiperVoice(1));
         NextPiperVoiceCommand = new RelayCommand(_ => CyclePiperVoice(-1));
         DownloadPiperCommand = new RelayCommand(async _ => await DownloadPiperAsync());
+        PrevOverlayPositionCommand = new RelayCommand(_ => CycleOverlayPosition(1));
+        NextOverlayPositionCommand = new RelayCommand(_ => CycleOverlayPosition(-1));
+        PrevOverlayScreenCommand = new RelayCommand(_ => CycleOverlayScreen(1));
+        NextOverlayScreenCommand = new RelayCommand(_ => CycleOverlayScreen(-1));
         PttCaptureCommand = new RelayCommand(_ => StartPttCapture());
         PttCancelCommand = new RelayCommand(_ => { if (_host.Ptt.IsCapturing) _host.Ptt.CancelCapture(); });
         PttClearCommand = new RelayCommand(_ => ClearPtt());
@@ -117,6 +126,33 @@ public sealed class SettingsViewModel : ObservableObject
         _host.Ptt.CaptureCompleted -= OnPttCaptured;
         _host.Ptt.CaptureCancelled -= OnPttCancelled;
         if (_host.Ptt.IsCapturing) _host.Ptt.CancelCapture();
+    }
+
+    // ——— legenda (overlay): posicao na tela e monitor ———
+    public string OverlayPositionText => OverlayLayout.Presets[_overlayPosIndex].Label;
+    public string OverlayScreenText => _screens[_overlayScreenIndex];
+    public string OverlayHintText =>
+        "Ligue/desligue por voz: \"mostra a legenda\" / \"esconde a legenda\". Para posição livre, arraste a legenda com o mouse — ela vira \"Personalizada (arrastada)\" e fica guardada.";
+
+    private static List<string> MonitorLabels()
+    {
+        var monitors = Monitors.All();
+        var labels = new List<string>();
+        for (var i = 0; i < monitors.Count; i++) labels.Add($"Tela {i + 1} — {monitors[i].Label}");
+        if (labels.Count == 0) labels.Add("Tela principal");
+        return labels;
+    }
+
+    private void CycleOverlayPosition(int delta)
+    {
+        _overlayPosIndex = (_overlayPosIndex + delta + OverlayLayout.Presets.Count) % OverlayLayout.Presets.Count;
+        Raise(nameof(OverlayPositionText));
+    }
+
+    private void CycleOverlayScreen(int delta)
+    {
+        _overlayScreenIndex = (_overlayScreenIndex + delta + _screens.Count) % _screens.Count;
+        Raise(nameof(OverlayScreenText));
     }
 
     // ——— voz neural Piper (sherpa-onnx) ———
@@ -225,6 +261,10 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand PrevPiperVoiceCommand { get; }
     public RelayCommand NextPiperVoiceCommand { get; }
     public RelayCommand DownloadPiperCommand { get; }
+    public RelayCommand PrevOverlayPositionCommand { get; }
+    public RelayCommand NextOverlayPositionCommand { get; }
+    public RelayCommand PrevOverlayScreenCommand { get; }
+    public RelayCommand NextOverlayScreenCommand { get; }
     public RelayCommand PrevModelCommand { get; }
     public RelayCommand NextModelCommand { get; }
     public RelayCommand PrevProviderCommand { get; }
@@ -381,6 +421,11 @@ public sealed class SettingsViewModel : ObservableObject
             VoiceName = _voices.Count > 0 ? VoiceText : "",
             TtsEngine = _piperEngine ? "piper" : "sapi",
             PiperVoice = SelectedPiperVoice.Id,
+            OverlayVisible = current.OverlayVisible,
+            OverlayPosition = OverlayLayout.Presets[_overlayPosIndex].Id,
+            OverlayScreen = _overlayScreenIndex,
+            OverlayX = current.OverlayX,
+            OverlayY = current.OverlayY,
             RadioEffect = _radio,
             RadioBeeps = _beeps,
             ListenSeconds = (int)Math.Round(_listenSeconds),

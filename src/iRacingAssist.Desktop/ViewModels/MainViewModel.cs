@@ -854,6 +854,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OutputDeviceText = _host.OutputDeviceName;
         AiStatusText = _host.AiStatusShort;
         RefreshVoiceStatus();
+        if (_overlay is not null)
+        {
+            ApplyOverlayPlacement();
+            _host.Logger.Information("Overlay: posição {Position}, tela {Screen}", OverlayLayout.Normalize(_host.Config.OverlayPosition), _host.Config.OverlayScreen);
+        }
     }
 
     /// <summary>Chamado depois que a janela de Configuracao fecha (os dispositivos mudam sem passar pelo ApplyConfig).</summary>
@@ -1053,9 +1058,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (_overlay is null)
             {
                 _overlay = new OverlayWindow();
+                _overlay.Moved += OnOverlayMoved;
             }
 
             if (!_overlay.IsVisible) _overlay.Show();
+            ApplyOverlayPlacement();
             UpdateOverlay();
         }
         else
@@ -1075,6 +1082,31 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 _host.Logger.Warning(ex, "Falha ao salvar a preferência da legenda");
             }
         }
+    }
+
+    /// <summary>Aplica a posicao/tela escolhidas em Configuracao (ou a Personalizada arrastada).</summary>
+    private void ApplyOverlayPlacement()
+    {
+        _overlay?.ApplyPlacement(_host.Config.OverlayPosition, _host.Config.OverlayScreen, _host.Config.OverlayX, _host.Config.OverlayY);
+    }
+
+    /// <summary>Piloto arrastou a legenda: vira "Personalizada" com as coordenadas e fica guardado.</summary>
+    private void OnOverlayMoved(int x, int y)
+    {
+        _host.Config.OverlayPosition = OverlayLayout.Custom;
+        _host.Config.OverlayX = x;
+        _host.Config.OverlayY = y;
+        try
+        {
+            _host.Config.Save();
+        }
+        catch (Exception ex)
+        {
+            _host.Logger.Warning(ex, "Falha ao salvar a posição da legenda");
+        }
+
+        _host.Logger.Information("Overlay: posição personalizada salva ({X},{Y})", x, y);
+        LastAnswerText = "Legenda movida para a posição personalizada.";
     }
 
     private void UpdateOverlay()
@@ -1235,6 +1267,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _host.Ptt.CaptureCancelled -= OnPttCaptureCancelled;
         _host.Recognizer.Recognized -= OnRecognized;
         _host.Recognizer.Failed -= OnRecognizerFailed;
+        if (_overlay is not null) _overlay.Moved -= OnOverlayMoved;
         try
         {
             _overlay?.Close();

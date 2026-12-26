@@ -350,8 +350,13 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="Local · offline · não injeta DLL · não controla direção, freio ou acelerador · comandos de box e chat pelo broadcast oficial, confirmados pela telemetria"
-                           FontSize="11.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                    <TextBlock Text="Local · offline · não injeta DLL · não controla direção, freio ou acelerador · comandos de box e chat pelo broadcast oficial, confirmados pela telemetria"
+                               FontSize="11.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                    <TextBlock FontSize="11.5" Margin="0,2,0,0">
+                        <Hyperlink NavigateUri="https://kick.com/k1ka0" RequestNavigate="Kick_RequestNavigate" Foreground="#53FC18" ToolTip="Me siga no Kick — abre o canal no navegador">Me siga no Kick: kick.com/k1ka0</Hyperlink>
+                    </TextBlock>
+                </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="Comandos válidos" Click="Comandos_Click" Padding="12,6" FontSize="12" ToolTip="Lista tudo o que você pode falar ou digitar"/>
                     <Button Content="Relatórios" Click="Relatorios_Click" Padding="12,6" FontSize="12" Margin="8,0,0,0" ToolTip="Análise pós-corrida: curvas, freadas, velocidades de entrada/ápice/saída, traçado e onde melhorar"/>

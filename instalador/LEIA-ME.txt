@@ -1,9 +1,10 @@
-CURVA UM VOICE 2.6.0 — instalador
+CURVA UM VOICE 2.7.0 — instalador
 ==================================
 
 O que é: engenheiro de corrida local, por voz, para o iRacing. Lê a telemetria pela SDK oficial
 (somente leitura), responde em português, marca box pelo broadcast oficial e confirma pela
 telemetria. Funciona offline; não injeta DLL, não altera nada do jogo e não controla o carro.
+Projeto: https://github.com/k1ka0/curva-um-voice — Me siga no Kick: https://kick.com/k1ka0
 
 Requisitos
 ----------

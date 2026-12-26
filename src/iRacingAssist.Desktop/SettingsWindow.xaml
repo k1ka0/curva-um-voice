@@ -212,6 +212,32 @@
                     </StackPanel>
                 </Border>
 
+                <!-- LEGENDA (OVERLAY) -->
+                <Border Style="{StaticResource Cartao}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="LEGENDA (OVERLAY)" Style="{StaticResource Rotulo}"/>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="POSIÇÃO DA LEGENDA" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="‹" Style="{StaticResource Seta}" Command="{Binding PrevOverlayPositionCommand}"/>
+                                <TextBlock Style="{StaticResource Valor}" Text="{Binding OverlayPositionText}" Width="300" ToolTip="{Binding OverlayPositionText}"/>
+                                <Button Content="›" Style="{StaticResource Seta}" Command="{Binding NextOverlayPositionCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="TELA DA LEGENDA" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="‹" Style="{StaticResource Seta}" Command="{Binding PrevOverlayScreenCommand}"/>
+                                <TextBlock Style="{StaticResource Valor}" Text="{Binding OverlayScreenText}" Width="300" ToolTip="{Binding OverlayScreenText}"/>
+                                <Button Content="›" Style="{StaticResource Seta}" Command="{Binding NextOverlayScreenCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding OverlayHintText}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
                 <!-- IA -->
                 <Border Style="{StaticResource Cartao}">
                     <StackPanel>
