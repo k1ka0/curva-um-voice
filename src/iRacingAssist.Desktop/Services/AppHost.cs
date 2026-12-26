@@ -87,12 +87,7 @@ public sealed class AppHost : IDisposable
 
         ApplyLlm();
 
-        Synth = new WindowsSynthesizer(Config.VoiceName, Config.SpeechVolume, Config.SpeechRate)
-        {
-            RadioEffectEnabled = Config.RadioEffect,
-            BeepsEnabled = Config.RadioBeeps,
-            OutputDeviceNumber = outputNumber,
-        };
+        Synth = CreateSynth(outputNumber);
 
         var modelFile = string.IsNullOrWhiteSpace(Config.WhisperModel) ? WhisperRecognizer.DefaultModelFileName : Config.WhisperModel;
         var modelPath = Path.Combine(WhisperRecognizer.DefaultModelsDirectory, modelFile);
@@ -156,7 +151,7 @@ public sealed class AppHost : IDisposable
 
     /// <summary>Disparado quando a Configuracao e aplicada em runtime (a janela principal atualiza os textos).</summary>
     public event Action? ConfigChanged;
-    public ISpeechSynthesizer Synth { get; }
+    public ISpeechSynthesizer Synth { get; private set; }
     public ISpeechRecognizer Recognizer { get; }
     public ILogger Logger => _logger;
     public PushToTalkService Ptt { get; }
@@ -218,11 +213,47 @@ public sealed class AppHost : IDisposable
     }
 
     /// <summary>
+    /// Cria o sintetizador de acordo com a configuracao: Windows (SAPI) ou Piper (voz neural local).
+    /// Se o Piper estiver escolhido mas a voz nao estiver baixada, cai na voz do Windows.
+    /// </summary>
+    private ISpeechSynthesizer CreateSynth(int outputNumber)
+    {
+        ISpeechSynthesizer synth;
+        if (string.Equals(Config.TtsEngine, "piper", StringComparison.OrdinalIgnoreCase))
+        {
+            var piper = new PiperSynthesizer(Config.PiperVoice, Config.SpeechVolume, Config.SpeechRate);
+            if (piper.IsAvailable)
+            {
+                synth = piper;
+            }
+            else
+            {
+                _logger.Warning("Voz Piper indisponível: {Status} — usando a voz do Windows.", piper.StatusMessage);
+                piper.Dispose();
+                synth = new WindowsSynthesizer(Config.VoiceName, Config.SpeechVolume, Config.SpeechRate);
+            }
+        }
+        else
+        {
+            synth = new WindowsSynthesizer(Config.VoiceName, Config.SpeechVolume, Config.SpeechRate);
+        }
+
+        synth.RadioEffectEnabled = Config.RadioEffect;
+        synth.BeepsEnabled = Config.RadioBeeps;
+        synth.OutputDeviceNumber = outputNumber;
+        return synth;
+    }
+
+    /// <summary>
     /// Aplica uma configuracao vinda da tela de Configuracao: salva o json e reaplica o que da
     /// para mudar em runtime (voz, radio, margem, historico, modelo Whisper, IA). Dispositivos vem por SetDevices.
     /// </summary>
     public void ApplyConfig(AppConfig updated)
     {
+        var engineChanged = !string.Equals(Config.TtsEngine ?? "", updated.TtsEngine ?? "", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(Config.PiperVoice ?? "", updated.PiperVoice ?? "", StringComparison.OrdinalIgnoreCase);
+        Config.TtsEngine = string.Equals(updated.TtsEngine, "piper", StringComparison.OrdinalIgnoreCase) ? "piper" : "sapi";
+        Config.PiperVoice = PiperVoices.Find(updated.PiperVoice).Id;
         Config.MarginLaps = Math.Max(0, Math.Round(updated.MarginLaps, 2));
         Config.PitLossSeconds = Math.Clamp(Math.Round(updated.PitLossSeconds / 5) * 5, 0, 120);
         Config.PlanOfferEnabled = updated.PlanOfferEnabled;
@@ -248,11 +279,19 @@ public sealed class AppHost : IDisposable
         Config.LlmTimeoutMs = Math.Clamp(updated.LlmTimeoutMs, 500, 60000);
         Config.Save();
 
+        if (engineChanged || (Config.TtsEngine == "piper" && Synth is not PiperSynthesizer))
+        {
+            var previous = Synth;
+            Synth = CreateSynth(previous.OutputDeviceNumber);
+            previous.Dispose();
+            _logger.Information("Voz trocada: motor={Engine} | {SynthStatus} | {SynthVoice}", Config.TtsEngine, Synth.StatusMessage, Synth.ActiveVoiceName);
+        }
+
         Synth.Volume = Config.SpeechVolume;
         Synth.Rate = Config.SpeechRate;
         Synth.RadioEffectEnabled = Config.RadioEffect;
         Synth.BeepsEnabled = Config.RadioBeeps;
-        if (voiceChanged && Config.VoiceName.Length > 0)
+        if (voiceChanged && Config.VoiceName.Length > 0 && Synth is WindowsSynthesizer)
         {
             Synth.TrySelectVoice(Config.VoiceName);
         }

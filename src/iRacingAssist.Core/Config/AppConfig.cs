@@ -30,6 +30,12 @@ public sealed class AppConfig
     /// <summary>Legenda flutuante sobre o jogo (overlay) ligada — lembrada entre execucoes.</summary>
     public bool OverlayVisible { get; set; }
 
+    /// <summary>Motor de sintese de voz: "sapi" (voz do Windows) ou "piper" (voz neural local via sherpa-onnx).</summary>
+    public string TtsEngine { get; set; } = "sapi";
+
+    /// <summary>Voz Piper selecionada (id: faber, cadu, jeff, edresson) — usada quando TtsEngine = "piper".</summary>
+    public string PiperVoice { get; set; } = "faber";
+
     public int SpeechVolume { get; set; } = 80;
     public int SpeechRate { get; set; } = 0;
     public string VoiceName { get; set; } = "";

@@ -79,6 +79,25 @@
                         </Grid>
 
                         <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="MOTOR DE VOZ" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Style="{StaticResource Roda}" Content="{Binding EngineText}" Command="{Binding ToggleEngineCommand}" HorizontalAlignment="Left"/>
+                        </Grid>
+
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="VOZ NEURAL (PIPER)" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="‹" Style="{StaticResource Seta}" Command="{Binding PrevPiperVoiceCommand}"/>
+                                <TextBlock Style="{StaticResource Valor}" Text="{Binding PiperVoiceText}" Width="380" ToolTip="{Binding PiperVoiceText}"/>
+                                <Button Content="›" Style="{StaticResource Seta}" Command="{Binding NextPiperVoiceCommand}"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource Roda}" Content="{Binding PiperDownloadText}" Command="{Binding DownloadPiperCommand}"/>
+                        </Grid>
+
+                        <TextBlock Text="{Binding PiperStatusText}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="176,2,0,4"/>
+
+                        <Grid Margin="0,6,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Text="VOLUME" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
                             <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding Volume}" VerticalAlignment="Center" Margin="0,0,0,0" Width="300" HorizontalAlignment="Left"/>

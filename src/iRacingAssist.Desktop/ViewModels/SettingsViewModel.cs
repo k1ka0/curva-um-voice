@@ -21,6 +21,9 @@ public sealed class SettingsViewModel : ObservableObject
     private double _volume, _rate, _listenSeconds, _margin, _pitLoss;
     private bool _planOffer, _planAuto, _planAutoTires, _spotter, _criticalInSilence, _coachAuto;
     private bool _radio, _beeps, _history, _llmEnabled;
+    private int _piperIndex;
+    private bool _piperEngine, _piperBusy;
+    private string _piperStatus = "";
     private string _endpoint = "", _model = "", _apiKey = "", _timeoutText = "4000";
     private string _status = "", _probe = "", _pttText = "";
 
@@ -68,6 +71,9 @@ public sealed class SettingsViewModel : ObservableObject
         _apiKey = cfg.LlmApiKey ?? "";
         _timeoutText = cfg.LlmTimeoutMs.ToString();
         _pttText = host.Ptt.Binding.Display;
+        _piperIndex = Math.Max(0, PiperVoices.All.ToList().FindIndex(v => string.Equals(v.Id, host.Config.PiperVoice, StringComparison.OrdinalIgnoreCase)));
+        _piperEngine = string.Equals(host.Config.TtsEngine, "piper", StringComparison.OrdinalIgnoreCase);
+        _piperStatus = PiperStatusFor(PiperVoices.All[_piperIndex]);
 
         PrevInputCommand = new RelayCommand(_ => CycleDevice(ref _inputIndex, _inputs.Count, 1, nameof(InputText)));
         NextInputCommand = new RelayCommand(_ => CycleDevice(ref _inputIndex, _inputs.Count, -1, nameof(InputText)));
@@ -89,6 +95,10 @@ public sealed class SettingsViewModel : ObservableObject
         ToggleCriticalInSilenceCommand = new RelayCommand(_ => { CriticalInSilenceOn = !CriticalInSilenceOn; });
         ToggleCoachAutoCommand = new RelayCommand(_ => { CoachAutoOn = !CoachAutoOn; });
         ToggleLlmCommand = new RelayCommand(_ => { LlmOn = !LlmOn; });
+        ToggleEngineCommand = new RelayCommand(_ => { if (!_piperBusy) PiperEngineOn = !PiperEngineOn; });
+        PrevPiperVoiceCommand = new RelayCommand(_ => CyclePiperVoice(1));
+        NextPiperVoiceCommand = new RelayCommand(_ => CyclePiperVoice(-1));
+        DownloadPiperCommand = new RelayCommand(async _ => await DownloadPiperAsync());
         PttCaptureCommand = new RelayCommand(_ => StartPttCapture());
         PttCancelCommand = new RelayCommand(_ => { if (_host.Ptt.IsCapturing) _host.Ptt.CancelCapture(); });
         PttClearCommand = new RelayCommand(_ => ClearPtt());
@@ -107,6 +117,50 @@ public sealed class SettingsViewModel : ObservableObject
         _host.Ptt.CaptureCompleted -= OnPttCaptured;
         _host.Ptt.CaptureCancelled -= OnPttCancelled;
         if (_host.Ptt.IsCapturing) _host.Ptt.CancelCapture();
+    }
+
+    // ——— voz neural Piper (sherpa-onnx) ———
+    public bool PiperEngineOn
+    {
+        get => _piperEngine;
+        set
+        {
+            if (Set(ref _piperEngine, value)) Raise(nameof(EngineText));
+        }
+    }
+
+    public string EngineText => _piperEngine ? "Piper — voz neural local" : "Windows (SAPI)";
+    public PiperVoice SelectedPiperVoice => PiperVoices.All[_piperIndex];
+    public string PiperVoiceText => $"{SelectedPiperVoice.Label} — {SelectedPiperVoice.Description}";
+    public string PiperStatusText { get => _piperStatus; set { if (Set(ref _piperStatus, value)) Raise(nameof(PiperDownloadText)); } }
+    public string PiperDownloadText => _piperBusy ? "Baixando…" : $"Baixar voz Piper ({SelectedPiperVoice.SizeMb} MB)";
+
+    private static string PiperStatusFor(PiperVoice voice) =>
+        PiperVoices.IsInstalled(voice)
+            ? $"Voz {voice.Label}: instalada em models\\tts (funciona offline)."
+            : $"Voz {voice.Label}: não baixada — o botão ao lado baixa uma vez (precisa de internet; não vem no instalador).";
+
+    private void CyclePiperVoice(int delta)
+    {
+        if (_piperBusy) return;
+        _piperIndex = (_piperIndex + delta + PiperVoices.All.Count) % PiperVoices.All.Count;
+        PiperStatusText = PiperStatusFor(SelectedPiperVoice);
+        Raise(nameof(PiperVoiceText));
+        Raise(nameof(PiperDownloadText));
+    }
+
+    private async Task DownloadPiperAsync()
+    {
+        if (_piperBusy) return;
+        var voice = SelectedPiperVoice;
+        _piperBusy = true;
+        Raise(nameof(PiperDownloadText));
+        PiperStatusText = $"Baixando a voz {voice.Label} ({voice.SizeMb} MB)…";
+        var progress = new Progress<string>(message => PiperStatusText = message);
+        var (ok, message) = await PiperVoiceInstaller.DownloadAsync(voice, progress);
+        _piperBusy = false;
+        PiperStatusText = ok ? $"{message} — funciona offline; ative em Salvar." : message;
+        Raise(nameof(PiperDownloadText));
     }
 
     // ——— dispositivos / voz / modelo ———
@@ -167,6 +221,10 @@ public sealed class SettingsViewModel : ObservableObject
     public RelayCommand NextOutputCommand { get; }
     public RelayCommand PrevVoiceCommand { get; }
     public RelayCommand NextVoiceCommand { get; }
+    public RelayCommand ToggleEngineCommand { get; }
+    public RelayCommand PrevPiperVoiceCommand { get; }
+    public RelayCommand NextPiperVoiceCommand { get; }
+    public RelayCommand DownloadPiperCommand { get; }
     public RelayCommand PrevModelCommand { get; }
     public RelayCommand NextModelCommand { get; }
     public RelayCommand PrevProviderCommand { get; }
@@ -321,6 +379,8 @@ public sealed class SettingsViewModel : ObservableObject
             SpeechVolume = (int)Math.Round(_volume),
             SpeechRate = (int)Math.Round(_rate),
             VoiceName = _voices.Count > 0 ? VoiceText : "",
+            TtsEngine = _piperEngine ? "piper" : "sapi",
+            PiperVoice = SelectedPiperVoice.Id,
             RadioEffect = _radio,
             RadioBeeps = _beeps,
             ListenSeconds = (int)Math.Round(_listenSeconds),
@@ -336,7 +396,9 @@ public sealed class SettingsViewModel : ObservableObject
 
         _host.SetDevices(InputText, OutputText);
         _host.ApplyConfig(cfg);
-        StatusText = "Configuração salva e aplicada.";
+        StatusText = _piperEngine && !PiperVoices.IsInstalled(SelectedPiperVoice)
+            ? $"Configuração salva. A voz Piper '{SelectedPiperVoice.Label}' ainda não foi baixada — usando a voz do Windows até baixar."
+            : "Configuração salva e aplicada.";
     }
 
     private void OpenFolder(string path)
