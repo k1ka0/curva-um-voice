@@ -63,15 +63,19 @@ public partial class OverlayWindow : Window
         PlaceNow();
     }
 
-    public void SetContent(string? plan, string? answer, string? status)
+    public void SetContent(string? plan, string? answer, string? data, string? status)
     {
-        PlanLine.Text = plan ?? "";
-        PlanLine.Visibility = string.IsNullOrWhiteSpace(plan) ? Visibility.Collapsed : Visibility.Visible;
-        AnswerLine.Text = answer ?? "";
-        AnswerLine.Visibility = string.IsNullOrWhiteSpace(answer) ? Visibility.Collapsed : Visibility.Visible;
-        StatusLine.Text = status ?? "";
-        StatusLine.Visibility = string.IsNullOrWhiteSpace(status) ? Visibility.Collapsed : Visibility.Visible;
+        SetLine(PlanLine, plan);
+        SetLine(AnswerLine, answer);
+        SetLine(DataLine, data);
+        SetLine(StatusLine, status);
         if (_position != OverlayLayout.Custom) PlaceNow();
+    }
+
+    private static void SetLine(System.Windows.Controls.TextBlock line, string? text)
+    {
+        line.Text = text ?? "";
+        line.Visibility = string.IsNullOrWhiteSpace(text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>Coloca a janela conforme o preset/tela/personalizada. Area em DIPs: o WorkArea do monitor escolhido (ou a tela virtual inteira, na Personalizada).</summary>

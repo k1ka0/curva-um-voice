@@ -89,7 +89,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         PropertyChanged += (_, e) =>
         {
             if (_overlay is not { IsVisible: true }) return;
-            if (e.PropertyName is nameof(PlanText) or nameof(LastAnswerText) or nameof(FieldText) or nameof(PositionText) or nameof(SessionText))
+            if (e.PropertyName is nameof(PlanText) or nameof(LastAnswerText) or nameof(FieldText) or nameof(PositionText) or nameof(SessionText)
+                or nameof(FuelText) or nameof(AutonomyText) or nameof(LapsRemainingText) or nameof(LapTimesText) or nameof(RelativeText) or nameof(IncidentText))
             {
                 UpdateOverlay();
             }
@@ -251,7 +252,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string PlanText { get => _planText; private set => Set(ref _planText, value); }
 
     private string _fieldText = "";
+    private string _relativeText = "";
+    private string _incidentText = "";
     public string FieldText { get => _fieldText; private set => Set(ref _fieldText, value); }
+    public string RelativeText { get => _relativeText; private set => Set(ref _relativeText, value); }
+    public string IncidentText { get => _incidentText; private set => Set(ref _incidentText, value); }
 
     // ---------------------------------------------------------------------
 
@@ -372,34 +377,38 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             ? "—"
             : $"Melhor {RaceFormat.LapTime(s.LapBestSec)} · Última {RaceFormat.LapTime(s.LapLastSec)}";
 
-        FieldText = BuildFieldText(_state, s);
+        var (relativesText, incidentsText) = BuildFieldParts(_state, s);
+        RelativeText = relativesText;
+        IncidentText = incidentsText;
+        FieldText = string.Join(" · ", new[] { relativesText, incidentsText }.Where(x => x.Length > 0));
     }
 
-    private static string BuildFieldText(RaceEngineerState state, TelemetrySnapshot s)
+    private static (string Relatives, string Incidents) BuildFieldParts(RaceEngineerState state, TelemetrySnapshot s)
     {
-        var parts = new List<string>();
+        var relatives = new List<string>();
         var f = state.Field;
         if (f.Available)
         {
             if (f.CarAhead is { } ahead)
             {
                 var gap = ahead.GapSeconds is { } g ? $"{RaceFormat.Number(g, "0.0")} s" : "gap —";
-                parts.Add($"Frente: {gap} ({(int)Math.Round(ahead.DistanceMeters)} m)");
+                relatives.Add($"Frente: {gap} ({(int)Math.Round(ahead.DistanceMeters)} m)");
             }
 
             if (f.CarBehind is { } behind)
             {
                 var gap = behind.GapSeconds is { } g ? $"{RaceFormat.Number(g, "0.0")} s" : "gap —";
-                parts.Add($"Atrás: {gap} ({(int)Math.Round(behind.DistanceMeters)} m)");
+                relatives.Add($"Atrás: {gap} ({(int)Math.Round(behind.DistanceMeters)} m)");
             }
         }
 
-        if (s.IncidentCount is { } incidents)
+        var incidents = "";
+        if (s.IncidentCount is { } count)
         {
-            parts.Add(s.IncidentLimit is { } limit ? $"Incidentes: {incidents}/{limit}" : $"Incidentes: {incidents}");
+            incidents = s.IncidentLimit is { } limit ? $"Incidentes: {count}/{limit}" : $"Incidentes: {count}";
         }
 
-        return string.Join(" · ", parts);
+        return (string.Join(" · ", relatives), incidents);
     }
 
     private static (string Key, string Text, string Detail) DescribeVerdict(FuelPlan fuel, SourceMode mode)
@@ -977,6 +986,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var overlayFieldCommand = OverlayFieldCommandParser.Parse(text);
+        if (overlayFieldCommand.Action != OverlayFieldAction.None)
+        {
+            ApplyOverlayFieldCommand(overlayFieldCommand, text);
+            return;
+        }
+
         var cornerCommand = CornerCommandParser.Parse(text, out var cornerNumber);
         if (cornerCommand != CornerCommand.None)
         {
@@ -1050,6 +1066,44 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _host.Synth.Speak(reply);
     }
 
+    /// <summary>Campos da legenda por voz: "mostra combustivel na legenda", "tira incidentes da legenda", "legenda completa/compacta".</summary>
+    private void ApplyOverlayFieldCommand(OverlayFieldCommand command, string spoken)
+    {
+        var current = _host.Config.OverlayFields;
+        var updated = command.Action switch
+        {
+            OverlayFieldAction.Enable => OverlayFieldSet.Set(current, command.FieldId, true),
+            OverlayFieldAction.Disable => OverlayFieldSet.Set(current, command.FieldId, false),
+            OverlayFieldAction.Complete => OverlayFieldSet.AllCsv,
+            OverlayFieldAction.Compact => OverlayFieldSet.Compact,
+            _ => current,
+        };
+        var word = OverlayFieldSet.LabelOf(command.FieldId);
+        var reply = command.Action switch
+        {
+            OverlayFieldAction.Enable => $"Certo: {word} na legenda.",
+            OverlayFieldAction.Disable => $"Certo: tirei {word} da legenda.",
+            OverlayFieldAction.Complete => "Legenda completa: todos os dados ligados.",
+            OverlayFieldAction.Compact => "Legenda compacta: só o plano e a última resposta.",
+            _ => "",
+        };
+
+        _host.Config.OverlayFields = updated;
+        try
+        {
+            _host.Config.Save();
+        }
+        catch (Exception ex)
+        {
+            _host.Logger.Warning(ex, "Falha ao salvar os campos da legenda");
+        }
+
+        _host.Logger.Information("Legenda: {Action} {Field} ({Spoken}) -> {Reply} [{Fields}]", command.Action, command.FieldId, spoken, reply, updated);
+        UpdateOverlay();
+        LastAnswerText = reply;
+        SpeakAnswer(reply);
+    }
+
     /// <summary>Liga/desliga a legenda flutuante sobre o jogo (janela transparente sempre no topo; nada vai para o simulador).</summary>
     private void SetOverlay(bool visible, bool persist = true)
     {
@@ -1112,11 +1166,37 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void UpdateOverlay()
     {
         if (_overlay is null) return;
+        var fields = OverlayFieldSet.Parse(_host.Config.OverlayFields);
+
+        var plan = fields.Contains("plan") ? PlanText : "";
+        var answer = fields.Contains("answer") ? LastAnswerText : "";
+
+        var dataParts = new List<string>();
+        if (fields.Contains("fuel"))
+        {
+            var fuel = new List<string>();
+            if (!string.IsNullOrWhiteSpace(FuelText) && FuelText != "—") fuel.Add($"Combustível: {FuelText} L");
+            if (!string.IsNullOrWhiteSpace(AutonomyText) && AutonomyText.StartsWith('+')) fuel.Add(AutonomyText);
+            if (!string.IsNullOrWhiteSpace(LapsRemainingText) && LapsRemainingText != "—") fuel.Add($"faltam {LapsRemainingText} voltas");
+            if (fuel.Count > 0) dataParts.Add(string.Join(" · ", fuel));
+        }
+
+        if (fields.Contains("times") && !string.IsNullOrWhiteSpace(LapTimesText) && LapTimesText != "—")
+        {
+            dataParts.Add(LapTimesText);
+        }
+
         var statusParts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(SessionText)) statusParts.Add(SessionText);
-        if (!string.IsNullOrWhiteSpace(PositionText) && PositionText != "—") statusParts.Add(PositionText);
-        if (!string.IsNullOrWhiteSpace(FieldText)) statusParts.Add(FieldText);
-        _overlay.SetContent(PlanText, LastAnswerText, string.Join(" · ", statusParts));
+        if (fields.Contains("lap"))
+        {
+            if (!string.IsNullOrWhiteSpace(SessionText)) statusParts.Add(SessionText);
+            if (!string.IsNullOrWhiteSpace(PositionText) && PositionText != "—") statusParts.Add(PositionText);
+        }
+
+        if (fields.Contains("relatives") && !string.IsNullOrWhiteSpace(RelativeText)) statusParts.Add(RelativeText);
+        if (fields.Contains("incidents") && !string.IsNullOrWhiteSpace(IncidentText)) statusParts.Add(IncidentText);
+
+        _overlay.SetContent(plan, answer, string.Join(" · ", dataParts), string.Join(" · ", statusParts));
     }
 
     /// <summary>Silêncio / só nas retas / normal: muda como o engenheiro fala (só o app; nada vai para o simulador).</summary>

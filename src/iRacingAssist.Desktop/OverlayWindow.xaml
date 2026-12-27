@@ -12,6 +12,7 @@
             <TextBlock x:Name="PlanLine" FontFamily="Bahnschrift" FontSize="15" FontWeight="SemiBold" Foreground="#F8FAFC"
                        TextWrapping="Wrap" TextOptions.TextFormattingMode="Display"/>
             <TextBlock x:Name="AnswerLine" FontSize="13" Foreground="#FCD34D" TextWrapping="Wrap" Margin="0,4,0,0"/>
+            <TextBlock x:Name="DataLine" FontSize="13" FontWeight="SemiBold" Foreground="#E2E8F0" TextWrapping="Wrap" Margin="0,4,0,0"/>
             <TextBlock x:Name="StatusLine" FontSize="11" Foreground="#A7B3C4" TextWrapping="Wrap" Margin="0,4,0,0"/>
         </StackPanel>
     </Border>

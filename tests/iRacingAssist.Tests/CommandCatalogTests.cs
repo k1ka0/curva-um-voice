@@ -90,9 +90,9 @@ public class CommandCatalogTests
         Assert.True(data.Questions.Count >= 12);
         Assert.True(data.BoxCommands.Count >= 10);
         Assert.Equal(3, data.SdkCommands.Count);
-        Assert.Equal(3, data.AppCommands.Count);
+        Assert.Equal(6, data.AppCommands.Count);
         Assert.Equal(3, data.VoiceCommands.Count);
-        Assert.Equal(60, data.Questions.Count + data.BoxCommands.Count + data.SdkCommands.Count + data.AppCommands.Count + data.VoiceCommands.Count + data.CoachCommands.Count + data.ChatCommands.Count);
+        Assert.Equal(63, data.Questions.Count + data.BoxCommands.Count + data.SdkCommands.Count + data.AppCommands.Count + data.VoiceCommands.Count + data.CoachCommands.Count + data.ChatCommands.Count);
         Assert.Equal(10, data.ChatCommands.Count);
         Assert.True(data.Limitations.Count >= 3);
         Assert.All(data.Limitations, l => Assert.False(string.IsNullOrWhiteSpace(l)));

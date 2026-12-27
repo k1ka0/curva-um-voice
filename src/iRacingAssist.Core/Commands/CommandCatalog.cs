@@ -80,6 +80,9 @@ public static class CommandCatalog
         new("ApplyRacePlan", "aplica o plano no box", "Marca a próxima parada com o combustível do plano e re-marca depois de cada parada (precisa de \"APLICAR PLANO NO BOX\" ligado em Configuração)."),
         new("ShowOverlay", "mostra a legenda", "Liga a legenda flutuante sobre o jogo (overlay transparente, sempre no topo, não rouba o foco): linha do plano, última resposta/alerta e status. Pode ser arrastada com o mouse."),
         new("HideOverlay", "esconde a legenda", "Desliga a legenda flutuante. Também: \"liga a legenda\" / \"tira a legenda\"."),
+        new("OverlayShowField", "mostra combustível na legenda", "Liga um campo ao vivo na legenda: plano, resposta, combustível, tempos, volta/posição, relativos ou incidentes."),
+        new("OverlayHideField", "tira incidentes da legenda", "Desliga um campo da legenda. Também: \"legenda sem incidentes\"."),
+        new("OverlayCompact", "legenda compacta", "Deixa só o plano e a última resposta na legenda. \"Legenda completa\" liga todos os campos."),
     };
 
     /// <summary>Comandos de voz que controlam como o engenheiro fala (silencio, so nas retas, normal).</summary>

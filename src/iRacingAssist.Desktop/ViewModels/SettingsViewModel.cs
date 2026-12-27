@@ -79,6 +79,9 @@ public sealed class SettingsViewModel : ObservableObject
         _overlayPosIndex = OverlayLayout.IndexOf(host.Config.OverlayPosition);
         _screens = MonitorLabels();
         _overlayScreenIndex = Math.Clamp(host.Config.OverlayScreen, 0, _screens.Count - 1);
+        OverlayFieldItems = OverlayFieldSet.All
+            .Select(field => new OverlayFieldItem(field, OverlayFieldSet.IsOn(host.Config.OverlayFields, field.Id)))
+            .ToList();
 
         PrevInputCommand = new RelayCommand(_ => CycleDevice(ref _inputIndex, _inputs.Count, 1, nameof(InputText)));
         NextInputCommand = new RelayCommand(_ => CycleDevice(ref _inputIndex, _inputs.Count, -1, nameof(InputText)));
@@ -131,6 +134,7 @@ public sealed class SettingsViewModel : ObservableObject
     // ——— legenda (overlay): posicao na tela e monitor ———
     public string OverlayPositionText => OverlayLayout.Presets[_overlayPosIndex].Label;
     public string OverlayScreenText => _screens[_overlayScreenIndex];
+    public IReadOnlyList<OverlayFieldItem> OverlayFieldItems { get; }
     public string OverlayHintText =>
         "Ligue/desligue por voz: \"mostra a legenda\" / \"esconde a legenda\". Para posição livre, arraste a legenda com o mouse — ela vira \"Personalizada (arrastada)\" e fica guardada.";
 
@@ -426,6 +430,7 @@ public sealed class SettingsViewModel : ObservableObject
             OverlayScreen = _overlayScreenIndex,
             OverlayX = current.OverlayX,
             OverlayY = current.OverlayY,
+            OverlayFields = OverlayFieldSet.Normalize(string.Join(",", OverlayFieldItems.Where(i => i.On).Select(i => i.Id))),
             RadioEffect = _radio,
             RadioBeeps = _beeps,
             ListenSeconds = (int)Math.Round(_listenSeconds),

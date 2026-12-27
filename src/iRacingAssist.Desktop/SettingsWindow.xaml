@@ -234,6 +234,20 @@
                                 <Button Content="›" Style="{StaticResource Seta}" Command="{Binding NextOverlayScreenCommand}"/>
                             </StackPanel>
                         </Grid>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="CAMPOS DA LEGENDA" Style="{StaticResource Rotulo}" VerticalAlignment="Top" Margin="0,4,0,0"/>
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding OverlayFieldItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                            <Button Style="{StaticResource Roda}" Content="{Binding Text}" Command="{Binding ToggleCommand}" Width="92"/>
+                                            <TextBlock Text="{Binding Label}" FontSize="13" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{DynamicResource TextBrush}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
                         <TextBlock Text="{Binding OverlayHintText}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>

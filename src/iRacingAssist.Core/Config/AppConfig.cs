@@ -41,6 +41,9 @@ public sealed class AppConfig
 
     public double OverlayY { get; set; }
 
+    /// <summary>Campos ligados na legenda (lista separada por virgula; ver OverlayFieldSet).</summary>
+    public string OverlayFields { get; set; } = OverlayFieldSet.Default;
+
     /// <summary>Motor de sintese de voz: "sapi" (voz do Windows) ou "piper" (voz neural local via sherpa-onnx).</summary>
     public string TtsEngine { get; set; } = "sapi";
 

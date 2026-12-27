@@ -258,6 +258,7 @@ public sealed class AppHost : IDisposable
         Config.OverlayScreen = Math.Max(0, updated.OverlayScreen);
         Config.OverlayX = updated.OverlayX;
         Config.OverlayY = updated.OverlayY;
+        Config.OverlayFields = OverlayFieldSet.Normalize(updated.OverlayFields);
         Config.MarginLaps = Math.Max(0, Math.Round(updated.MarginLaps, 2));
         Config.PitLossSeconds = Math.Clamp(Math.Round(updated.PitLossSeconds / 5) * 5, 0, 120);
         Config.PlanOfferEnabled = updated.PlanOfferEnabled;
